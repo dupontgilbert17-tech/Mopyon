@@ -139,6 +139,17 @@ function validateRoomCode(v) {
   return null;
 }
 
+/**
+ * Chat text: raw length 1–200 chars, and not empty/whitespace-only.
+ * Stored verbatim (no HTML escaping server-side — the client escapes on render).
+ */
+function validateChatText(v) {
+  if (typeof v !== 'string') return 'text must be a string';
+  if (v.length < 1 || v.length > 200) return 'text must be 1–200 chars';
+  if (v.trim().length === 0) return 'text must not be empty';
+  return null;
+}
+
 function validateCoord(v, field) {
   if (typeof v !== 'number' || !Number.isInteger(v)) return `${field} must be an integer`;
   if (v < COORD_MIN || v > COORD_MAX) return `${field} must be between ${COORD_MIN} and ${COORD_MAX}`;
@@ -175,20 +186,60 @@ function validateProfileFields(body) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Hints — "Mòpyon Premium" pack (Dec 4, 2026)
+// Free players get FREE_HINTS_PER_DAY hints per UTC day; premium players
+// get unlimited hints. Pure accounting so it is unit-testable: the caller
+// passes today's UTC date and persists the returned hintsUsed/hintsDay.
+// ---------------------------------------------------------------------------
+
+const FREE_HINTS_PER_DAY = 3;
+
+/** UTC date as 'YYYY-MM-DD' (the day boundary for the free-hint allowance). */
+function utcDateString(d = new Date()) {
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Work out the result of one usehint call.
+ * @param {{ premium: boolean, hintsUsed: number, hintsDay: string|null }} state
+ *   the player's stored hint state
+ * @param {string} today today's UTC date ('YYYY-MM-DD')
+ * @returns {{ allowed: boolean, remaining: number, hintsUsed: number, hintsDay: string }}
+ *   remaining is -1 for premium (unlimited); hintsUsed/hintsDay are the
+ *   values to store afterwards (a new day resets the count to 0 first).
+ */
+function applyHintUse(state, today) {
+  const newDay = state.hintsDay !== today;
+  const used = newDay ? 0 : state.hintsUsed;
+  if (state.premium) {
+    return { allowed: true, remaining: -1, hintsUsed: used, hintsDay: today };
+  }
+  if (used >= FREE_HINTS_PER_DAY) {
+    return { allowed: false, remaining: 0, hintsUsed: used, hintsDay: today };
+  }
+  const next = used + 1;
+  return { allowed: true, remaining: FREE_HINTS_PER_DAY - next, hintsUsed: next, hintsDay: today };
+}
+
 module.exports = {
   ELO_K,
   ELO_START,
   COORD_MIN,
   COORD_MAX,
+  FREE_HINTS_PER_DAY,
   applyElo,
   checkWin,
   generateRoomCode,
   isNonEmptyString,
+  utcDateString,
+  applyHintUse,
   validatePlayerToken,
   validateName,
   validateAvatarPreset,
   validateAvatarBlobKey,
   validateRoomCode,
+  validateChatText,
   validateCoord,
   validateLimit,
   validateAvatarUpload,

@@ -2,7 +2,8 @@
 
 Standalone backend for the **Mòpyon** game (Five in a Row / Gomoku) — online
 rooms, random matchmaking, Elo ratings + Klasman leaderboard, profiles with
-photo avatars. Re-implements the 13 actions from `../SERVER_API.md` as REST
+photo avatars, in-match chat, and the "Mòpyon Premium" pack (hints).
+Re-implements the 16 actions from `../SERVER_API.md` as REST
 endpoints so the Android app can call them over HTTPS.
 
 - **Stack:** Node 24, Express, Postgres (`pg`). No WebSocket — the client
@@ -28,10 +29,13 @@ Errors are `{ "error": { "code", "message" } }` with an HTTP status.
 | `offerdraw` | `code`, `playerToken` | Offers a draw during a game; if the opponent already offered, the game ends drawn |
 | `acceptdraw` | `code`, `playerToken` | Accepts the opponent's draw offer — game ends drawn (`winner: null`, `draw: true`); no Elo change |
 | `declinedraw` | `code`, `playerToken` | Clears a pending draw offer (idempotent); play continues |
+| `sendchat` | `code`, `playerToken`, `text` | Sends an in-match chat message (plain text, 1–200 chars) during a game; returns room state with the `chat` array |
 | `leaveroom` | `code`, `playerToken` | Abandons a waiting room, or forfeits a game in progress (counts as a loss for Elo) |
 | `getleaderboard` | `playerToken` (+ optional `limit`, default 50, max 100) | Top players by rating + the caller's own rank/points/wins/losses |
-| `getprofile` | `playerToken` | Stored profile (name, avatar, rating, wins/losses) — restores the avatar after local storage is cleared |
+| `getprofile` | `playerToken` | Stored profile (name, avatar, rating, wins/losses, `premium`, `hintsUsed`, `hintsDay`) — restores the avatar after local storage is cleared |
 | `uploadavatar` | `playerToken`, `dataBase64`, `mimeType` (+ optional `name`, `avatarPreset`) | Stores a photo (base64 100–400000 chars, ~290 KB max), returns `avatarBlobKey` + `avatarUrl` |
+| `setpremiumtest` | `playerToken` | **TEST-ONLY:** sets `premium = true` and returns the updated profile — preview unlock only, no payment; must be replaced by Play Billing verification at publication |
+| `usehint` | `playerToken` | Hint accounting: free players get 3 hints per UTC day (`{ allowed, remaining, premium }`); premium is unlimited (`remaining: -1`); exhausted free allowance → `409 HINTS_EXHAUSTED` |
 
 Plus `GET /health` and `GET /api/avatar/:key` (serves the stored photo).
 
@@ -47,18 +51,40 @@ that marks a game finished (win or forfeit).
 {
   "code": "K7Q2XA", "status": "playing", "turn": "host",
   "winner": null, "winLine": null,
-  "host": { "name": "Alice", "avatarPreset": null, "avatarUrl": null, "rating": 1000 },
-  "guest": { "name": "Bob", "avatarPreset": null, "avatarUrl": null, "rating": 1000 },
+  "host": { "name": "Alice", "avatarPreset": null, "avatarUrl": null, "rating": 1000, "premium": false, "hintsUsed": 0, "hintsDay": null },
+  "guest": { "name": "Bob", "avatarPreset": null, "avatarUrl": null, "rating": 1000, "premium": false, "hintsUsed": 0, "hintsDay": null },
   "moves": [{ "x": 0, "y": 0, "player": "host" }],
   "rematchHost": false, "rematchGuest": false,
   "drawHost": false, "drawGuest": false, "drawOfferBy": null, "draw": false,
+  "chat": [{ "seat": "host", "name": "Alice", "text": "Bonjou!", "createdAt": "2026-12-03T10:00:00.000Z" }],
   "createdAt": "2026-12-03T10:00:00.000Z"
 }
 ```
 
+**Chat:** `sendchat` stores a plain-text message (1–200 chars, not empty or
+whitespace-only) with the sender's seat and display-name snapshot, only
+while the game is playing (`409 GAME_NOT_PLAYING` in waiting/finished
+rooms). Room state carries the last 50 messages, oldest first, so both
+players see them when polling `getroomstate`. Messages are stored raw —
+no HTML escaping server-side; the client escapes on render. Chat history
+is deleted with the room.
+
 **Draws:** a draw is a two-step agreement like rematch — one player offers,
 the other accepts, and the game ends drawn with no Elo change. A move lapses
 any pending offer.
+
+**Premium / hints:** the $2 one-time "Mòpyon Premium" pack is no ads + all
+themes/symbols + unlimited hints + hardest "Gran Mèt" AI. The profile
+carries `premium` (default `false`), `hintsUsed` and `hintsDay`
+(UTC date `YYYY-MM-DD`, null until the first hint). `usehint` enforces the
+allowance server-side: free players get 3 hints per UTC day (the count
+resets when the stored day is not today), premium players are unlimited
+(`remaining: -1`, count never increments), and an exhausted free allowance
+is rejected with `409 HINTS_EXHAUSTED`. `setpremiumtest` is **TEST-ONLY**:
+it flips `premium = true` so the owner can preview premium features now,
+performs no payment, and **must be replaced by Google Play Billing
+purchase verification at publication** — no real unlock may ever be
+granted through it.
 
 **Housekeeping:** waiting rooms older than 1 hour are deleted (on every
 room request and every 10 minutes), so `findmatch` never hands out a dead

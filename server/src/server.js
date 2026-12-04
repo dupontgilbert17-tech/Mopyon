@@ -3,16 +3,29 @@
 /**
  * Mòpyon standalone game server — Express + Postgres.
  *
- * Implements the 13 actions from SERVER_API.md as REST endpoints:
+ * Implements the 16 actions from SERVER_API.md as REST endpoints:
  *   POST /api/createroom | joinroom | findmatch | getroomstate | makemove
  *   POST /api/requestrematch | leaveroom | getleaderboard | getprofile | uploadavatar
- *   POST /api/offerdraw | acceptdraw | declinedraw
+ *   POST /api/offerdraw | acceptdraw | declinedraw | sendchat
+ *   POST /api/setpremiumtest | usehint
  *   GET  /api/avatar/:key
  *
  * A draw is a two-step agreement like rematch: one player offers
  * (offerdraw), the other accepts (acceptdraw) and the game ends drawn
  * (winner NULL, draw TRUE); declinedraw clears the offer. A draw changes
  * no Elo ratings and no win/loss counts.
+ *
+ * In-match chat (sendchat): plain-text messages (1–200 chars) stored raw
+ * in chat_messages; roomState carries the last 50, oldest first, so both
+ * players see them when polling getroomstate. No HTML escaping
+ * server-side — the client escapes on render.
+ *
+ * Premium / hints (usehint, setpremiumtest): free players get 3 hints per
+ * UTC day; premium players get unlimited hints (remaining = -1). The
+ * $2 one-time "Mòpyon Premium" pack is unlocked for real by Google Play
+ * Billing at publication — setpremiumtest is TEST-ONLY so the owner can
+ * preview premium features now, and must be replaced by Play Billing
+ * purchase verification before launch. It performs no payment.
  *
  * Identity is the client-generated playerToken (8–80 chars). No passwords.
  * The client polls GETroomstate (getroomstate) during a game — no WebSocket.
@@ -48,8 +61,15 @@ function avatarUrl(req, blobKey) {
   return blobKey ? `${baseUrl(req)}/api/avatar/${encodeURIComponent(blobKey)}` : null;
 }
 
-/** Public shape of a room, as the client polls it. */
-function roomState(req, row) {
+/** Public shape of a room, as the client polls it. Includes the last 50 chat messages, oldest first. */
+async function roomState(req, row, client = pool) {
+  const { rows: chatRows } = await client.query(
+    `SELECT seat, sender_name AS name, text, created_at FROM (
+       SELECT * FROM chat_messages WHERE room_code = $1
+        ORDER BY created_at DESC, id DESC LIMIT 50
+     ) recent ORDER BY created_at ASC, id ASC`,
+    [row.code]
+  );
   return {
     code: row.code,
     status: row.status,
@@ -61,6 +81,9 @@ function roomState(req, row) {
       avatarPreset: row.host_avatar_preset,
       avatarUrl: avatarUrl(req, row.host_avatar_blob_key),
       rating: row.host_rating,
+      premium: row.host_premium,
+      hintsUsed: row.host_hints_used,
+      hintsDay: row.host_hints_day,
     },
     guest: row.guest_token
       ? {
@@ -68,6 +91,9 @@ function roomState(req, row) {
           avatarPreset: row.guest_avatar_preset,
           avatarUrl: avatarUrl(req, row.guest_avatar_blob_key),
           rating: row.guest_rating,
+          premium: row.guest_premium,
+          hintsUsed: row.guest_hints_used,
+          hintsDay: row.guest_hints_day,
         }
       : null,
     moves: row.moves || [],
@@ -82,15 +108,24 @@ function roomState(req, row) {
           ? 'guest'
           : null,
     draw: row.draw,
+    chat: chatRows.map((m) => ({
+      seat: m.seat,
+      name: m.name,
+      text: m.text,
+      createdAt: m.created_at,
+    })),
     createdAt: row.created_at,
   };
 }
 
-/** Fetch a room row joined with both players' current ratings. */
+/** Fetch a room row joined with both players' current ratings and premium/hint state. */
 async function getRoom(client, code) {
   const { rows } = await client.query(
     `SELECT r.*,
-            hp.rating AS host_rating, gp.rating AS guest_rating
+            hp.rating AS host_rating, gp.rating AS guest_rating,
+            hp.premium AS host_premium, gp.premium AS guest_premium,
+            hp.hints_used AS host_hints_used, gp.hints_used AS guest_hints_used,
+            hp.hints_day AS host_hints_day, gp.hints_day AS guest_hints_day
        FROM rooms r
        LEFT JOIN players hp ON hp.player_token = r.host_token
        LEFT JOIN players gp ON gp.player_token = r.guest_token
@@ -98,6 +133,23 @@ async function getRoom(client, code) {
     [code]
   );
   return rows[0] || null;
+}
+
+/** Public shape of a player profile (getprofile, setpremiumtest). */
+function profileJson(req, p) {
+  return {
+    playerToken: p.player_token,
+    name: p.name,
+    avatarPreset: p.avatar_preset,
+    avatarBlobKey: p.avatar_blob_key,
+    avatarUrl: avatarUrl(req, p.avatar_blob_key),
+    rating: p.rating,
+    wins: p.wins,
+    losses: p.losses,
+    premium: p.premium,
+    hintsUsed: p.hints_used,
+    hintsDay: p.hints_day,
+  };
 }
 
 /** Which seat ('host' | 'guest') does this token hold in the room? null if not a member. */
@@ -197,7 +249,8 @@ app.get('/', (req, res) =>
     actions: [
       'createroom', 'joinroom', 'findmatch', 'getroomstate', 'makemove',
       'requestrematch', 'leaveroom', 'getleaderboard', 'getprofile', 'uploadavatar',
-      'offerdraw', 'acceptdraw', 'declinedraw',
+      'offerdraw', 'acceptdraw', 'declinedraw', 'sendchat',
+      'setpremiumtest', 'usehint',
     ],
     docs: 'POST /api/<action> with a JSON body; see SERVER_API.md',
   })
@@ -222,7 +275,7 @@ app.post(
       const code = await insertWaitingRoom(client, playerToken, name, avatarPreset, avatarBlobKey);
       const row = await getRoom(client, code);
       await client.query('COMMIT');
-      return res.status(201).json(roomState(req, row));
+      return res.status(201).json(await roomState(req, row, client));
     } catch (e) {
       await client.query('ROLLBACK');
       throw e;
@@ -273,7 +326,7 @@ app.post(
       await seatGuest(client, room, playerToken, name, avatarPreset, avatarBlobKey);
       const fresh = await getRoom(client, code);
       await client.query('COMMIT');
-      return res.json(roomState(req, fresh));
+      return res.json(await roomState(req, fresh, client));
     } catch (e) {
       await client.query('ROLLBACK');
       throw e;
@@ -318,7 +371,7 @@ app.post(
       }
       const row = await getRoom(client, code);
       await client.query('COMMIT');
-      return res.json({ ...roomState(req, row), matched });
+      return res.json({ ...(await roomState(req, row, client)), matched });
     } catch (e) {
       await client.query('ROLLBACK');
       throw e;
@@ -345,7 +398,7 @@ app.post(
     if (!seatOf(row, playerToken)) {
       return fail(res, 403, 'NOT_IN_ROOM', 'you are not a member of this room');
     }
-    return res.json(roomState(req, row));
+    return res.json(await roomState(req, row));
   })
 );
 
@@ -420,7 +473,7 @@ app.post(
       }
       const fresh = await getRoom(client, code);
       await client.query('COMMIT');
-      return res.json(roomState(req, fresh));
+      return res.json(await roomState(req, fresh, client));
     } catch (e) {
       await client.query('ROLLBACK');
       throw e;
@@ -484,7 +537,7 @@ app.post(
       }
       const fresh = await getRoom(client, code);
       await client.query('COMMIT');
-      return res.json(roomState(req, fresh));
+      return res.json(await roomState(req, fresh, client));
     } catch (e) {
       await client.query('ROLLBACK');
       throw e;
@@ -555,7 +608,7 @@ app.post(
       }
       const fresh = await getRoom(client, code);
       await client.query('COMMIT');
-      return res.json(roomState(req, fresh));
+      return res.json(await roomState(req, fresh, client));
     } catch (e) {
       await client.query('ROLLBACK');
       throw e;
@@ -603,7 +656,7 @@ app.post(
       );
       const fresh = await getRoom(client, code);
       await client.query('COMMIT');
-      return res.json(roomState(req, fresh));
+      return res.json(await roomState(req, fresh, client));
     } catch (e) {
       await client.query('ROLLBACK');
       throw e;
@@ -638,7 +691,53 @@ app.post(
       );
       const fresh = await getRoom(client, code);
       await client.query('COMMIT');
-      return res.json(roomState(req, fresh));
+      return res.json(await roomState(req, fresh, client));
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+  })
+);
+
+// ---------------------------------------------------------------------------
+// 6c. sendchat — in-match chat. Plain text (1–200 chars), stored raw in
+//      chat_messages with the sender's seat and display-name snapshot.
+//      Only while the game is playing; roomState carries the last 50
+//      messages (oldest first) so both players see them when polling.
+//      No HTML escaping server-side — the client escapes on render.
+// ---------------------------------------------------------------------------
+
+app.post(
+  '/api/sendchat',
+  wrap(async (req, res) => {
+    const err =
+      L.validateRoomCode(req.body.code) ||
+      L.validatePlayerToken(req.body.playerToken) ||
+      L.validateChatText(req.body.text);
+    if (err) return fail(res, 400, 'VALIDATION_ERROR', err);
+    const { code, playerToken, text } = req.body;
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const loaded = await loadMemberRoom(client, res, code, playerToken);
+      if (!loaded) return;
+      const { room, seat } = loaded;
+      if (room.status !== 'playing') {
+        await client.query('ROLLBACK');
+        return fail(res, 409, 'GAME_NOT_PLAYING', 'chat is only available during a game');
+      }
+      const senderName = seat === 'host' ? room.host_name : room.guest_name;
+      await client.query(
+        'INSERT INTO chat_messages (room_code, seat, sender_name, text) VALUES ($1, $2, $3, $4)',
+        [code, seat, senderName, text]
+      );
+      const fresh = await getRoom(client, code);
+      const state = await roomState(req, fresh, client);
+      await client.query('COMMIT');
+      return res.json(state);
     } catch (e) {
       await client.query('ROLLBACK');
       throw e;
@@ -694,12 +793,12 @@ app.post(
         await applyGameResult(client, room, winnerSeat);
         const fresh = await getRoom(client, code);
         await client.query('COMMIT');
-        return res.json({ ...roomState(req, fresh), forfeited: true });
+        return res.json({ ...(await roomState(req, fresh, client)), forfeited: true });
       }
       // Already finished: nothing to forfeit.
       const fresh = await getRoom(client, code);
       await client.query('COMMIT');
-      return res.json({ ...roomState(req, fresh), left: true });
+      return res.json({ ...(await roomState(req, fresh, client)), left: true });
     } catch (e) {
       await client.query('ROLLBACK');
       throw e;
@@ -773,16 +872,85 @@ app.post(
     );
     const p = rows[0];
     if (!p) return fail(res, 404, 'PLAYER_NOT_FOUND', 'no player with this token');
-    return res.json({
-      playerToken: p.player_token,
-      name: p.name,
-      avatarPreset: p.avatar_preset,
-      avatarBlobKey: p.avatar_blob_key,
-      avatarUrl: avatarUrl(req, p.avatar_blob_key),
-      rating: p.rating,
-      wins: p.wins,
-      losses: p.losses,
-    });
+    return res.json(profileJson(req, p));
+  })
+);
+
+// ---------------------------------------------------------------------------
+// 11. setpremiumtest — TEST-ONLY: flip premium=true so the owner can
+//      preview premium features now. This performs NO payment and must be
+//      replaced by Google Play Billing purchase verification at
+//      publication. Do not ship a real unlock on this endpoint.
+// ---------------------------------------------------------------------------
+
+app.post(
+  '/api/setpremiumtest',
+  wrap(async (req, res) => {
+    const err = L.validatePlayerToken(req.body.playerToken);
+    if (err) return fail(res, 400, 'VALIDATION_ERROR', err);
+    const { rows } = await pool.query(
+      'UPDATE players SET premium = TRUE, updated_at = now() WHERE player_token = $1 RETURNING *',
+      [req.body.playerToken]
+    );
+    const p = rows[0];
+    if (!p) return fail(res, 404, 'PLAYER_NOT_FOUND', 'no player with this token');
+    return res.json(profileJson(req, p));
+  })
+);
+
+// ---------------------------------------------------------------------------
+// 12. usehint — server-side hint accounting.
+//      Free players: 3 hints per UTC day; the count resets when hintsDay
+//      is not today. Premium players: unlimited (remaining = -1, the
+//      count is not incremented). Exhausted free allowance is rejected
+//      with 409 HINTS_EXHAUSTED and { allowed: false, remaining: 0 }.
+// ---------------------------------------------------------------------------
+
+app.post(
+  '/api/usehint',
+  wrap(async (req, res) => {
+    const err = L.validatePlayerToken(req.body.playerToken);
+    if (err) return fail(res, 400, 'VALIDATION_ERROR', err);
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const { rows } = await client.query(
+        'SELECT premium, hints_used, hints_day FROM players WHERE player_token = $1 FOR UPDATE',
+        [req.body.playerToken]
+      );
+      const p = rows[0];
+      if (!p) {
+        await client.query('ROLLBACK');
+        return fail(res, 404, 'PLAYER_NOT_FOUND', 'no player with this token');
+      }
+      const result = L.applyHintUse(
+        { premium: p.premium, hintsUsed: p.hints_used, hintsDay: p.hints_day },
+        L.utcDateString()
+      );
+      await client.query(
+        'UPDATE players SET hints_used = $2, hints_day = $3, updated_at = now() WHERE player_token = $1',
+        [req.body.playerToken, result.hintsUsed, result.hintsDay]
+      );
+      await client.query('COMMIT');
+      if (!result.allowed) {
+        return res.status(409).json({
+          allowed: false,
+          remaining: 0,
+          premium: p.premium,
+          error: {
+            code: 'HINTS_EXHAUSTED',
+            message: 'daily free hints used up — come back tomorrow, or go Premium for unlimited hints',
+          },
+        });
+      }
+      return res.json({ allowed: true, remaining: result.remaining, premium: p.premium });
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
   })
 );
 

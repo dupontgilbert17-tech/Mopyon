@@ -197,6 +197,151 @@ async function main() {
   r = await post('getprofile', { playerToken: token() });
   check('getprofile unknown token -> 404', r.status === 404);
 
+  // 6c. sendchat — in-match chat on a fresh room.
+  const eve = token();
+  const frank = token();
+  r = await post('createroom', { playerToken: eve, name: 'Eve' });
+  check('chat room created', r.status === 201 && r.json.status === 'waiting');
+  const chatCode = r.json.code;
+  check('new room has empty chat', Array.isArray(r.json.chat) && r.json.chat.length === 0, JSON.stringify(r.json));
+
+  // Chat is only available while the game is playing.
+  r = await post('sendchat', { code: chatCode, playerToken: eve, text: 'hello?' });
+  check('sendchat in waiting room -> 409', r.status === 409 && r.json.error.code === 'GAME_NOT_PLAYING', JSON.stringify(r.json));
+
+  r = await post('joinroom', { playerToken: frank, name: 'Frank', code: chatCode });
+  check('chat room joined, playing', r.status === 200 && r.json.status === 'playing');
+
+  r = await post('sendchat', { code: chatCode, playerToken: eve, text: 'Bonjou Frank!' });
+  check('host sendchat ok, returns roomState with chat', r.status === 200 && Array.isArray(r.json.chat) && r.json.chat.length === 1, JSON.stringify(r.json));
+  check('host message has seat+name+text', r.json.chat[0].seat === 'host' && r.json.chat[0].name === 'Eve' && r.json.chat[0].text === 'Bonjou Frank!' && r.json.chat[0].createdAt, JSON.stringify(r.json.chat));
+
+  r = await post('getroomstate', { code: chatCode, playerToken: frank });
+  check('guest sees host message when polling', r.status === 200 && r.json.chat.length === 1 && r.json.chat[0].seat === 'host' && r.json.chat[0].name === 'Eve' && r.json.chat[0].text === 'Bonjou Frank!', JSON.stringify(r.json.chat));
+
+  r = await post('sendchat', { code: chatCode, playerToken: frank, text: 'Salut Eve!' });
+  check('guest sendchat ok', r.status === 200 && r.json.chat.length === 2, JSON.stringify(r.json));
+  check('guest message is second, oldest first', r.json.chat[1].seat === 'guest' && r.json.chat[1].name === 'Frank' && r.json.chat[1].text === 'Salut Eve!' && r.json.chat[0].text === 'Bonjou Frank!', JSON.stringify(r.json.chat));
+
+  // Raw HTML is stored and returned verbatim (escaping is the client's job).
+  const xss = '<script>alert(1)</script>';
+  r = await post('sendchat', { code: chatCode, playerToken: eve, text: xss });
+  check('script message stored verbatim', r.status === 200 && r.json.chat.length === 3 && r.json.chat[2].text === xss, JSON.stringify(r.json.chat));
+
+  // Validation + membership + room errors.
+  r = await post('sendchat', { code: chatCode, playerToken: eve, text: '' });
+  check('sendchat empty text -> 400', r.status === 400 && r.json.error.code === 'VALIDATION_ERROR', JSON.stringify(r.json));
+  r = await post('sendchat', { code: chatCode, playerToken: eve, text: '   ' });
+  check('sendchat whitespace-only text -> 400', r.status === 400 && r.json.error.code === 'VALIDATION_ERROR', JSON.stringify(r.json));
+  r = await post('sendchat', { code: chatCode, playerToken: eve, text: 'x'.repeat(201) });
+  check('sendchat 201-char text -> 400', r.status === 400 && r.json.error.code === 'VALIDATION_ERROR', JSON.stringify(r.json));
+  r = await post('sendchat', { code: chatCode, playerToken: token(), text: 'hi' });
+  check('sendchat by non-member -> 403', r.status === 403 && r.json.error.code === 'NOT_IN_ROOM', JSON.stringify(r.json));
+  r = await post('sendchat', { code: 'ZZZZ99', playerToken: eve, text: 'hi' });
+  check('sendchat in nonexistent room -> 404', r.status === 404 && r.json.error.code === 'ROOM_NOT_FOUND', JSON.stringify(r.json));
+
+  // Chat ends when the game ends (guest forfeits, then chat is closed).
+  r = await post('leaveroom', { code: chatCode, playerToken: frank });
+  check('chat room forfeited', r.status === 200 && r.json.status === 'finished');
+  r = await post('sendchat', { code: chatCode, playerToken: eve, text: 'gg' });
+  check('sendchat after finish -> 409', r.status === 409 && r.json.error.code === 'GAME_NOT_PLAYING', JSON.stringify(r.json));
+
+  // 11/12. Premium + hints (Mòpyon Premium pack).
+  const grace = token();
+  const todayUtc = new Date().toISOString().slice(0, 10);
+
+  // New player defaults: premium=false, no hints used yet, no hint day.
+  r = await post('createroom', { playerToken: grace, name: 'Grace' });
+  check('premium room created', r.status === 201);
+  check(
+    'roomState host embeds premium fields',
+    r.json.host && r.json.host.premium === false && r.json.host.hintsUsed === 0 && r.json.host.hintsDay === null,
+    JSON.stringify(r.json.host)
+  );
+  r = await post('getprofile', { playerToken: grace });
+  check(
+    'new profile premium=false, hintsUsed=0, hintsDay=null',
+    r.status === 200 && r.json.premium === false && r.json.hintsUsed === 0 && r.json.hintsDay === null,
+    JSON.stringify(r.json)
+  );
+
+  // Free user: 3 hints allowed (remaining counts down 2, 1, 0), 4th rejected.
+  for (let i = 1; i <= 3; i++) {
+    r = await post('usehint', { playerToken: grace });
+    check(
+      `free hint ${i} allowed, remaining ${3 - i}`,
+      r.status === 200 && r.json.allowed === true && r.json.remaining === 3 - i && r.json.premium === false,
+      JSON.stringify(r.json)
+    );
+  }
+  r = await post('usehint', { playerToken: grace });
+  check(
+    '4th free hint -> 409 HINTS_EXHAUSTED',
+    r.status === 409 && r.json.error.code === 'HINTS_EXHAUSTED' && r.json.allowed === false && r.json.remaining === 0,
+    JSON.stringify(r.json)
+  );
+  r = await post('getprofile', { playerToken: grace });
+  check(
+    'hintsUsed=3 persisted, hintsDay is today (UTC)',
+    r.json.hintsUsed === 3 && r.json.hintsDay === todayUtc,
+    JSON.stringify(r.json)
+  );
+
+  // Next-day reset: move the stored day back one day directly in the DB.
+  // (Production date logic is untouched — only the stored row changes.)
+  if (process.env.DATABASE_URL) {
+    const { Pool } = require('pg');
+    const db = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL)
+        ? false
+        : { rejectUnauthorized: false },
+    });
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    await db.query('UPDATE players SET hints_day = $2 WHERE player_token = $1', [grace, yesterday]);
+    await db.end();
+    r = await post('usehint', { playerToken: grace });
+    check(
+      'hint allowed again after day rollover',
+      r.status === 200 && r.json.allowed === true && r.json.remaining === 2,
+      JSON.stringify(r.json)
+    );
+    r = await post('getprofile', { playerToken: grace });
+    check('hintsUsed reset to 1 on the new day', r.json.hintsUsed === 1, JSON.stringify(r.json));
+  } else {
+    console.log('SKIP: next-day reset check needs DATABASE_URL');
+  }
+
+  // setpremiumtest flips premium and it persists across a fresh getprofile.
+  r = await post('setpremiumtest', { playerToken: grace });
+  check('setpremiumtest flips premium', r.status === 200 && r.json.premium === true, JSON.stringify(r.json));
+  r = await post('getprofile', { playerToken: grace });
+  check('premium survives re-login (fresh getprofile)', r.json.premium === true, JSON.stringify(r.json));
+
+  // Premium: 5 hints all allowed, remaining -1, count does not increment.
+  for (let i = 1; i <= 5; i++) {
+    r = await post('usehint', { playerToken: grace });
+    check(
+      `premium hint ${i} allowed, unlimited`,
+      r.status === 200 && r.json.allowed === true && r.json.remaining === -1 && r.json.premium === true,
+      JSON.stringify(r.json)
+    );
+  }
+  r = await post('getprofile', { playerToken: grace });
+  check('premium hint count does not increment', r.json.hintsUsed === 1, JSON.stringify(r.json));
+
+  // Unknown token rejected by both new actions.
+  r = await post('usehint', { playerToken: token() });
+  check('usehint unknown token -> 404', r.status === 404 && r.json.error.code === 'PLAYER_NOT_FOUND');
+  r = await post('setpremiumtest', { playerToken: token() });
+  check('setpremiumtest unknown token -> 404', r.status === 404 && r.json.error.code === 'PLAYER_NOT_FOUND');
+
+  // Validation: short token rejected.
+  r = await post('usehint', { playerToken: 'short' });
+  check('usehint short token -> 400', r.status === 400 && r.json.error.code === 'VALIDATION_ERROR');
+  r = await post('setpremiumtest', { playerToken: 'short' });
+  check('setpremiumtest short token -> 400', r.status === 400 && r.json.error.code === 'VALIDATION_ERROR');
+
   console.log(`\nE2E: all ${passed} checks passed.`);
 }
 

@@ -157,3 +157,61 @@ test('validation: leaderboard limit 1–100', () => {
   assert.equal(L.validateLimit(0), 'limit must be between 1 and 100');
   assert.equal(L.validateLimit(2.5), 'limit must be an integer');
 });
+
+test('validation: chat text 1–200 chars, not empty or whitespace-only', () => {
+  assert.equal(L.validateChatText('a'), null);
+  assert.equal(L.validateChatText('x'.repeat(200)), null);
+  assert.equal(L.validateChatText('  hi  '), null); // surrounding spaces are kept (stored raw)
+  assert.equal(L.validateChatText(''), 'text must be 1–200 chars');
+  assert.equal(L.validateChatText('   '), 'text must not be empty');
+  assert.equal(L.validateChatText('\n\t '), 'text must not be empty');
+  assert.equal(L.validateChatText('x'.repeat(201)), 'text must be 1–200 chars');
+  assert.equal(L.validateChatText(42), 'text must be a string');
+  assert.equal(L.validateChatText(null), 'text must be a string');
+});
+
+// --- Hints (Mòpyon Premium) -------------------------------------------------
+
+test('hints: utcDateString is the UTC date YYYY-MM-DD', () => {
+  assert.equal(L.utcDateString(new Date('2026-12-04T02:03:56-05:00')), '2026-12-04'); // 07:03 UTC
+  assert.equal(L.utcDateString(new Date('2026-12-04T23:30:00-05:00')), '2026-12-05'); // 04:30 UTC next day
+  assert.match(L.utcDateString(), /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('hints: free user allowed 3 times, remaining counts down, 4th rejected', () => {
+  const today = '2026-12-04';
+  let state = { premium: false, hintsUsed: 0, hintsDay: null };
+  let r = L.applyHintUse(state, today);
+  assert.deepEqual(r, { allowed: true, remaining: 2, hintsUsed: 1, hintsDay: today });
+  state = { premium: false, hintsUsed: r.hintsUsed, hintsDay: r.hintsDay };
+  r = L.applyHintUse(state, today);
+  assert.deepEqual(r, { allowed: true, remaining: 1, hintsUsed: 2, hintsDay: today });
+  state = { premium: false, hintsUsed: r.hintsUsed, hintsDay: r.hintsDay };
+  r = L.applyHintUse(state, today);
+  assert.deepEqual(r, { allowed: true, remaining: 0, hintsUsed: 3, hintsDay: today });
+  state = { premium: false, hintsUsed: r.hintsUsed, hintsDay: r.hintsDay };
+  r = L.applyHintUse(state, today);
+  assert.deepEqual(r, { allowed: false, remaining: 0, hintsUsed: 3, hintsDay: today });
+});
+
+test('hints: next UTC day resets the free count', () => {
+  const r = L.applyHintUse({ premium: false, hintsUsed: 3, hintsDay: '2026-12-04' }, '2026-12-05');
+  assert.deepEqual(r, { allowed: true, remaining: 2, hintsUsed: 1, hintsDay: '2026-12-05' });
+});
+
+test('hints: premium user unlimited — remaining -1, count never increments', () => {
+  const today = '2026-12-04';
+  let state = { premium: true, hintsUsed: 0, hintsDay: null };
+  for (let i = 0; i < 5; i++) {
+    const r = L.applyHintUse(state, today);
+    assert.deepEqual(r, { allowed: true, remaining: -1, hintsUsed: 0, hintsDay: today });
+    state = { premium: true, hintsUsed: r.hintsUsed, hintsDay: r.hintsDay };
+  }
+  // Premium on a new day also stays unlimited and does not carry the count.
+  const r = L.applyHintUse({ premium: true, hintsUsed: 2, hintsDay: '2026-12-04' }, '2026-12-05');
+  assert.deepEqual(r, { allowed: true, remaining: -1, hintsUsed: 0, hintsDay: '2026-12-05' });
+});
+
+test('hints: free allowance is 3 per day', () => {
+  assert.equal(L.FREE_HINTS_PER_DAY, 3);
+});

@@ -40,7 +40,8 @@ player, or creates a new waiting room when nobody is available.
 
 ### 4. `getroomstate` — required: `code`, `playerToken`
 Returns the current room state for **polling**: moves, whose turn it is,
-winner (if any) and rematch flags. The client polls this during online play
+winner (if any), rematch flags, draw flags, and the `chat` array (last 50
+in-match messages, oldest first). The client polls this during online play
 (no WebSocket).
 
 ### 5. `makemove` — required: `code`, `playerToken`, `x`, `y`
@@ -72,6 +73,20 @@ A draw changes **no** Elo ratings and no win/loss counts. A move lapses
 any pending draw offer. `getroomstate` exposes `drawHost`, `drawGuest`,
 `drawOfferBy` and `draw`.
 
+### 6c. `sendchat` — required: `code`, `playerToken`, `text`
+In-match chat, only while the game is in progress (`status = 'playing'`);
+otherwise `409 GAME_NOT_PLAYING` (waiting and finished rooms alike).
+`text` is plain text, 1–200 chars raw length, and must not be empty or
+whitespace-only (otherwise `400 VALIDATION_ERROR`). The message is stored
+with the sender's seat (`host` / `guest`) and a snapshot of the sender's
+display name at send time, plus a timestamp. No HTML escaping server-side
+— the message is stored and returned verbatim; the client escapes on
+render. No links/images — plain text only.
+Returns the room state, whose `chat` field is the last **50** messages for
+the room, oldest first: `[{ seat, name, text, createdAt }]`. `getroomstate`
+returns the same `chat` array, so both players see new messages when
+polling. Chat history is deleted with the room (`ON DELETE CASCADE`).
+
 ### 7. `leaveroom` — required: `code`, `playerToken`
 Leaves a room: abandons a waiting room, or **forfeits** a game in progress
 to the opponent (counts as a loss for Elo — see below).
@@ -83,14 +98,36 @@ player's own rank, points, wins and losses.
 
 ### 9. `getprofile` — required: `playerToken`
 Returns the calling player's profile as stored on the server (name, avatar
-preset and uploaded photo URL), so the app can restore the avatar after the
-device's local storage was cleared.
+preset and uploaded photo URL, rating, wins/losses, plus `premium`,
+`hintsUsed`, `hintsDay`), so the app can restore the avatar after the
+device's local storage was cleared. The `host` / `guest` objects embedded
+in room state carry the same `premium`, `hintsUsed`, `hintsDay` fields.
 
 ### 10. `uploadavatar` — required: `playerToken`, `dataBase64`, `mimeType`
 Optional: `name` (max 24 chars), `avatarPreset`.
 Stores the uploaded avatar photo as a blob and returns its key and URL.
 Constraints: `dataBase64` is 100–400000 chars (~290 KB max image);
 `mimeType` max 40 chars. Photos are downscaled client-side before upload.
+
+### 11. `setpremiumtest` — required: `playerToken`
+**TEST-ONLY.** Sets `premium = true` on the calling player's profile and
+returns the updated profile (same shape as `getprofile`). It exists only
+so the owner can preview premium features now. It performs **no payment**
+and **MUST be replaced by Google Play Billing purchase verification at
+publication** — a real $2 unlock must never be granted by this endpoint.
+Unknown token → `404 PLAYER_NOT_FOUND`.
+
+### 12. `usehint` — required: `playerToken`
+Server-side hint accounting for the "Mòpyon Premium" pack. The server
+compares the stored `hintsDay` with today's UTC date (`YYYY-MM-DD`):
+if they differ, the daily count resets to 0 first.
+- **Premium** players: allowed, `remaining = -1` (unlimited); the count
+  is **not** incremented. Response: `{ allowed: true, remaining: -1, premium: true }`.
+- **Free** players: 3 hints per UTC day. If `hintsUsed < 3`, the count is
+  incremented and the response is `{ allowed: true, remaining: 3 - hintsUsed, premium: false }`.
+  If the allowance is exhausted, the call is rejected with
+  `409 HINTS_EXHAUSTED` and `{ allowed: false, remaining: 0, premium: false }`.
+Unknown token → `404 PLAYER_NOT_FOUND`; bad token → `400 VALIDATION_ERROR`.
 
 ## Data model
 
@@ -103,6 +140,9 @@ Constraints: `dataBase64` is 100–400000 chars (~290 KB max image);
 | `avatarBlobKey` | nullable, max 120 chars |
 | `rating` | integer, starts at **1000** |
 | `wins` / `losses` | integers, start at 0 |
+| `premium` | boolean, default **false** — $2 one-time "Mòpyon Premium" unlock (no ads + all themes/symbols + unlimited hints + hardest "Gran Mèt" AI) |
+| `hintsUsed` | integer, default 0 — free hints used on `hintsDay` |
+| `hintsDay` | text `YYYY-MM-DD` (UTC date), null until the first hint — the day `hintsUsed` counts against; a new day resets the count |
 
 **rooms**
 | field | notes |
@@ -121,6 +161,16 @@ Constraints: `dataBase64` is 100–400000 chars (~290 KB max image);
 Keyed by `avatarBlobKey`, served over HTTPS. Must survive server restarts:
 use object storage (S3-compatible) or a `bytea`/large-object column in
 Postgres — not local disk on an ephemeral host.
+
+**chat_messages**
+| field | notes |
+|---|---|
+| `id` | bigserial primary key (also the tiebreaker for same-timestamp ordering) |
+| `room_code` | references `rooms(code)` `ON DELETE CASCADE` |
+| `seat` | `host` / `guest` |
+| `sender_name` | display-name snapshot at send time |
+| `text` | plain text, 1–200 chars (stored raw, no HTML escaping) |
+| `created_at` | timestamp; room state shows the last 50, oldest first |
 
 ## Rating (Elo)
 
@@ -153,4 +203,4 @@ Postgres — not local disk on an ephemeral host.
 - Keep the action names and request fields identical to this spec so the
   static client can be built against it without translation.
 - The standalone server does **not** need to reproduce the Muse runtime —
-  only these 13 actions and the tables above.
+  only these 16 actions and the tables above.
