@@ -1,0 +1,1477 @@
+<!doctype html>
+<html lang="ht">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Mòpyon</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+    </style>
+    <style>
+      * { box-sizing: border-box; }
+      :root {
+        --bg: #e8eef6;
+        --surface: #ffffff;
+        --surface2: #eef3f9;
+        --ink: #152238;
+        --muted: #5a6c85;
+        --line: #cfdae8;
+        --accent: #2563eb;
+        --accent-dark: #1d4ed8;
+        --on-accent: #ffffff;
+        --red: #dc2626;
+        --gold: #b45309;
+        --good: #15803d;
+        --bad: #dc2626;
+        --shadow: 0 12px 32px rgba(13, 32, 64, .16);
+        --radius: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a1320;
+          --surface: #142335;
+          --surface2: #1a2c44;
+          --ink: #e9eff7;
+          --muted: #9db1c8;
+          --line: #2b405c;
+          --accent: #3b82f6;
+          --accent-dark: #2563eb;
+          --gold: #f59e0b;
+          --shadow: 0 12px 32px rgba(0, 0, 0, .55);
+        }
+      }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        -webkit-tap-highlight-color: transparent;
+      }
+      .wrap { max-width: 600px; margin: 0 auto; padding: 10px 12px 28px; }
+
+      /* ---------- top bar ---------- */
+      .topbar { display: flex; align-items: center; gap: 8px; padding: 4px 0 10px; }
+      .brand { font-family: "Baloo 2", "Nunito", sans-serif; font-weight: 800; font-size: 1.55rem; letter-spacing: .2px; color: var(--ink); margin-right: auto; display: flex; align-items: center; gap: 8px; }
+      .brand .mini-board { display: inline-grid; grid-template-columns: repeat(3, 9px); grid-template-rows: repeat(3, 9px); gap: 0; border: 2px solid var(--accent); border-radius: 4px; overflow: hidden; background: var(--surface); }
+      .brand .mini-board i { border-right: 1px solid var(--accent); border-bottom: 1px solid var(--accent); display: block; }
+      .brand .mini-board i:nth-child(3n) { border-right: 0; }
+      .brand .mini-board i:nth-child(n+7) { border-bottom: 0; }
+      .profile-chip { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px; padding: 4px 12px 4px 4px; cursor: pointer; min-height: 44px; font: inherit; color: var(--ink); }
+      .profile-chip .pmeta { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+      .profile-chip .pname { font-weight: 800; font-size: .92rem; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .profile-chip .prating { font-weight: 900; font-size: .82rem; color: var(--gold); white-space: nowrap; }
+      @media (max-width: 460px) {
+        .topbar { flex-wrap: wrap; row-gap: 8px; }
+        .brand { font-size: 1.25rem; margin-right: 0; }
+        .brand .mini-board { display: none; }
+        .profile-chip { padding-right: 9px; margin-left: auto; }
+        .profile-chip .pname { max-width: 58px; }
+        #btnLeaderboard { margin-left: auto; }
+      }
+      .icon-btn { width: 44px; height: 44px; min-height: 44px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: 0 0 auto; }
+      .icon-btn svg { width: 21px; height: 21px; }
+      .icon-btn:active { transform: scale(.94); }
+
+      /* ---------- avatars ---------- */
+      .avatar { width: 38px; height: 38px; border-radius: 50%; overflow: hidden; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; background: var(--surface2); }
+      .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .avatar svg { width: 100%; height: 100%; display: block; }
+      .avatar.lg { width: 76px; height: 76px; }
+      .avatar.md { width: 46px; height: 46px; }
+
+      /* ---------- mode tabs ---------- */
+      .seg { display: grid; grid-template-columns: 1fr 1fr 1fr; background: var(--surface2); border: 1.5px solid var(--line); border-radius: 999px; padding: 4px; gap: 4px; }
+      .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 800; font-size: .92rem; border-radius: 999px; min-height: 42px; cursor: pointer; padding: 0 6px; }
+      .seg button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 10px rgba(37, 99, 235, .35); }
+
+      /* ---------- cards & buttons ---------- */
+      .card { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 14px; margin-top: 12px; }
+      .card h3 { margin: 0 0 6px; font-family: "Baloo 2", sans-serif; font-size: 1.08rem; }
+      .card p { margin: 0 0 10px; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+      .btn { font: inherit; font-weight: 800; font-size: .95rem; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface2); color: var(--ink); min-height: 46px; padding: 8px 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+      .btn:active { transform: scale(.97); }
+      .btn.primary { background: var(--accent); border-color: var(--accent-dark); color: var(--on-accent); }
+      .btn.danger { background: transparent; border-color: var(--bad); color: var(--bad); }
+      .btn:disabled { opacity: .45; cursor: default; transform: none; }
+      .btn.wide { width: 100%; }
+      .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .btn-row .btn { flex: 1 1 140px; }
+      .hidden { display: none !important; }
+
+      .alert { border-radius: 12px; padding: 11px 13px; font-size: .9rem; font-weight: 700; line-height: 1.45; margin-top: 12px; }
+      .alert.warn { background: #fef3c7; color: #92400e; border: 1.5px solid #f59e0b; }
+      .alert.err { background: #fee2e2; color: #991b1b; border: 1.5px solid #ef4444; }
+      .alert.ok { background: #dcfce7; color: #166534; border: 1.5px solid #22c55e; }
+      @media (prefers-color-scheme: dark) {
+        .alert.warn { background: #3a2c07; color: #fcd34d; }
+        .alert.err { background: #3d1113; color: #fca5a5; }
+        .alert.ok { background: #0d2b18; color: #86efac; }
+      }
+
+      .code-big { font-family: "Baloo 2", sans-serif; font-size: 2.3rem; font-weight: 800; letter-spacing: .35em; text-align: center; color: var(--accent); background: var(--surface2); border: 2px dashed var(--accent); border-radius: 14px; padding: 10px 4px 10px 14px; margin: 8px 0 12px; user-select: all; }
+      .join-row { display: flex; gap: 8px; }
+      .join-row input { flex: 1 1 auto; min-width: 0; }
+      input[type="text"], input[type="url"] { font: inherit; font-weight: 700; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; min-height: 46px; padding: 8px 13px; width: 100%; }
+      input[type="text"]:focus, input[type="url"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .code-input { text-transform: uppercase; letter-spacing: .25em; text-align: center; font-size: 1.15rem; }
+      label.flabel { display: block; font-weight: 800; font-size: .85rem; color: var(--muted); margin: 14px 0 6px; }
+      label.flabel:first-child { margin-top: 0; }
+
+      /* the photo picker IS a real, visible native file input */
+      input[type="file"].photo-input { width: 100%; min-height: 56px; padding: 9px; border: 2px dashed var(--accent); border-radius: 14px; background: var(--surface2); color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer; }
+      input[type="file"].photo-input::file-selector-button { min-height: 42px; padding: 0 20px; margin-right: 12px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 800; font-size: .95rem; cursor: pointer; }
+
+      /* ---------- players row ---------- */
+      .players { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 8px; margin-top: 12px; }
+      .pcard { background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 8px 10px; display: flex; align-items: center; gap: 9px; min-width: 0; transition: border-color .2s, box-shadow .2s; }
+      .pcard.turn { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .18); }
+      .pcard .pinfo { min-width: 0; }
+      .pcard .pname { font-weight: 900; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .pcard .psub { font-size: .76rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
+      .pcard .sym { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.25rem; line-height: 1; margin-left: auto; }
+      .vs { align-self: center; font-family: "Baloo 2", sans-serif; font-weight: 800; color: var(--muted); font-size: .85rem; }
+
+      .status-bar { margin-top: 10px; text-align: center; font-weight: 900; font-size: 1.02rem; min-height: 1.5em; }
+      .status-bar.win { color: var(--good); }
+      .status-bar.lose { color: var(--bad); }
+
+      /* ---------- board ---------- */
+      .board-wrap { position: relative; margin-top: 8px; border-radius: 18px; overflow: hidden; border: 2px solid var(--line); box-shadow: var(--shadow); aspect-ratio: 1 / 1.04; background: #fff; }
+      .board-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+      .board-tools { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+      .board-tools button { width: 44px; height: 44px; min-height: 44px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-size: 1.25rem; font-weight: 900; cursor: pointer; box-shadow: 0 3px 10px rgba(10, 25, 50, .18); display: flex; align-items: center; justify-content: center; }
+      .hint { text-align: center; color: var(--muted); font-size: .8rem; font-weight: 700; margin-top: 8px; }
+      .controls { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+      .controls .btn { flex: 1 1 100px; }
+
+      /* ---------- sheets ---------- */
+      .backdrop { position: fixed; inset: 0; background: rgba(8, 15, 28, .55); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; }
+      .backdrop.open { opacity: 1; pointer-events: auto; }
+      .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--surface); border-radius: 22px 22px 0 0; max-height: 88vh; overflow-y: auto; padding: 18px 18px calc(20px + env(safe-area-inset-bottom)); transform: translateY(105%); transition: transform .25s ease; max-width: 600px; margin: 0 auto; box-shadow: var(--shadow); }
+      .sheet.open { transform: translateY(0); }
+      .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+      .sheet-head h2 { margin: 0; font-family: "Baloo 2", sans-serif; font-size: 1.35rem; }
+      .profile-top { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0 2px; text-align: center; }
+      .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+      .stat { background: var(--surface2); border: 1.5px solid var(--line); border-radius: 12px; padding: 9px 4px; text-align: center; }
+      .stat b { display: block; font-size: 1.12rem; font-family: "Baloo 2", sans-serif; }
+      .stat span { font-size: .72rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+      .avatar-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+      .avatar-grid button { border: 2.5px solid var(--line); background: var(--surface2); border-radius: 16px; padding: 6px; cursor: pointer; min-height: 62px; display: flex; align-items: center; justify-content: center; }
+      .avatar-grid button.on { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .2); }
+      .avatar-grid .avatar { width: 48px; height: 48px; }
+      .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+      .swatch { width: 46px; height: 46px; min-height: 46px; border-radius: 50%; border: 3px solid var(--line); cursor: pointer; padding: 0; }
+      .swatch.on { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .25); }
+      .theme-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+      .theme-opt { border: 2.5px solid var(--line); border-radius: 14px; padding: 6px; cursor: pointer; background: var(--surface); font: inherit; }
+      .theme-opt.on { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .2); }
+      .theme-opt canvas { width: 100%; height: 44px; display: block; border-radius: 8px; }
+      .theme-opt span { display: block; font-size: .74rem; font-weight: 800; margin-top: 5px; color: var(--ink); }
+      .lang-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .lang-grid button { font: inherit; font-weight: 800; min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface2); color: var(--ink); cursor: pointer; }
+      .lang-grid button.on { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+
+      /* ---------- leaderboard ---------- */
+      .lb-row { display: flex; align-items: center; gap: 10px; padding: 9px 8px; border-bottom: 1.5px solid var(--line); }
+      .lb-row:last-child { border-bottom: 0; }
+      .lb-row.me { background: var(--surface2); border-radius: 12px; border-bottom-color: transparent; }
+      .lb-rank { font-family: "Baloo 2", sans-serif; font-weight: 800; width: 34px; text-align: center; font-size: 1.05rem; color: var(--muted); }
+      .lb-row:nth-child(1) .lb-rank { color: var(--gold); }
+      .lb-name { font-weight: 800; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .lb-wl { font-size: .78rem; color: var(--muted); font-weight: 700; text-align: right; }
+      .lb-pts { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.05rem; min-width: 52px; text-align: right; }
+      .empty-note { text-align: center; color: var(--muted); font-weight: 700; padding: 18px 8px; line-height: 1.5; }
+
+      .toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translate(-50%, 80px); background: var(--ink); color: var(--bg); font-weight: 800; font-size: .92rem; padding: 11px 20px; border-radius: 999px; z-index: 90; transition: transform .25s ease; box-shadow: var(--shadow); max-width: 88vw; text-align: center; }
+      .toast.show { transform: translate(-50%, 0); }
+      .spin { display: inline-block; width: 15px; height: 15px; border: 2.5px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: sp 0.8s linear infinite; vertical-align: -2px; margin-right: 7px; }
+      @keyframes sp { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .spin { animation: none; } .sheet, .backdrop, .toast { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div class="brand"><span class="mini-board" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Mòpyon</div>
+        <button class="profile-chip" id="chipProfile" type="button">
+          <span class="avatar" id="chipAvatar"></span>
+          <span class="pmeta"><span class="pname" id="chipName">—</span><span class="prating" id="chipRating">1000</span></span>
+        </button>
+        <button class="icon-btn" id="btnLeaderboard" type="button" aria-label="Leaderboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2 1.5 3.5 4 3.5M17 6h3a1 1 0 0 1 1 1c0 2-1.5 3.5-4 3.5"/></svg>
+        </button>
+        <button class="icon-btn" id="btnShareGame" type="button" aria-label="Share">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+        </button>
+        <button class="icon-btn" id="btnSettings" type="button" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+        </button>
+      </header>
+
+      <nav class="seg" id="modeSeg" aria-label="Mode">
+        <button type="button" data-mode="ai" class="on" data-i18n="modeAI">Kont Òdinatè</button>
+        <button type="button" data-mode="2p" data-i18n="mode2P">2 Jwè</button>
+        <button type="button" data-mode="online" data-i18n="modeOnline">An Liy</button>
+      </nav>
+
+      <!-- online lobby -->
+      <section class="card hidden" id="onlinePanel">
+        <h3 data-i18n="modeOnline">An Liy</h3>
+        <p data-i18n="onlineIntro">Jwe ak nenpòt moun ki konekte.</p>
+        <div id="lobbyHome">
+          <div class="btn-row">
+            <button class="btn primary" id="btnCreateRoom" type="button" data-i18n="createRoom">Kreye yon Chanm</button>
+            <button class="btn" id="btnFindMatch" type="button" data-i18n="findMatch">Jwenn yon Advèsè</button>
+          </div>
+          <label class="flabel" for="joinCode" data-i18n="joinRoom">Antre nan yon Chanm</label>
+          <div class="join-row">
+            <input type="text" id="joinCode" class="code-input" maxlength="8" autocomplete="off" autocapitalize="characters" />
+            <button class="btn primary" id="btnJoinRoom" type="button" data-i18n="join">Antre</button>
+          </div>
+        </div>
+        <div id="lobbyRoom" class="hidden">
+          <label class="flabel" data-i18n="roomCodeLabel">Kòd chanm ou a</label>
+          <div class="code-big" id="roomCodeBig">····</div>
+          <p id="roomStatusText" style="text-align:center"></p>
+          <div class="btn-row">
+            <button class="btn primary" id="btnShareCode" type="button" data-i18n="shareCode">Pataje kòd la</button>
+            <button class="btn danger" id="btnLeaveRoom" type="button" data-i18n="leave">Kite</button>
+          </div>
+        </div>
+        <div class="alert warn hidden" id="serverAlert"></div>
+      </section>
+
+      <!-- players -->
+      <div class="players">
+        <div class="pcard" id="cardX">
+          <span class="avatar" id="avatarX"></span>
+          <span class="pinfo"><span class="pname" id="nameX">—</span><br /><span class="psub" id="subX"></span></span>
+          <span class="sym" id="symX">X</span>
+        </div>
+        <div class="vs">VS</div>
+        <div class="pcard" id="cardO">
+          <span class="avatar" id="avatarO"></span>
+          <span class="pinfo"><span class="pname" id="nameO">—</span><br /><span class="psub" id="subO"></span></span>
+          <span class="sym" id="symO">O</span>
+        </div>
+      </div>
+
+      <div class="status-bar" id="statusBar"></div>
+
+      <!-- board -->
+      <div class="board-wrap">
+        <canvas id="board" role="button" aria-label="Tablo jwèt la"></canvas>
+        <div class="board-tools">
+          <button type="button" id="btnZoomIn" aria-label="Zoom in">+</button>
+          <button type="button" id="btnZoomOut" aria-label="Zoom out">−</button>
+          <button type="button" id="btnCenter" aria-label="Center">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="hint" data-i18n="dragHint">Trennen pou w deplase tablo a • Zoome ak bouton + / −</div>
+
+      <div class="controls">
+        <button class="btn" id="btnUndo" type="button" data-i18n="undo">Anile</button>
+        <button class="btn primary" id="btnNewGame" type="button" data-i18n="newGame">Nouvo Pati</button>
+        <button class="btn hidden" id="btnRematch" type="button" data-i18n="rematch">Rejwe</button>
+        <button class="btn hidden" id="btnShareResult" type="button" data-i18n="shareResult">Pataje rezilta a</button>
+      </div>
+      <p class="hint" data-i18n="pointsNote" style="margin-top:12px">Genyen yon pati an liy fè w pran pwen; pèdi fè w pèdi pwen (sistèm Elo).</p>
+    </div>
+
+    <!-- backdrop -->
+    <div class="backdrop" id="backdrop"></div>
+
+    <!-- profile sheet -->
+    <section class="sheet" id="sheetProfile" aria-label="Profile">
+      <div class="sheet-head"><h2 data-i18n="profile">Pwofil ou</h2><button class="icon-btn" data-close type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+      <div class="profile-top">
+        <span class="avatar lg" id="profileAvatar"></span>
+        <div style="font-weight:900;font-size:1.1rem" id="profileNameBig">—</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat"><b id="statRating">1000</b><span data-i18n="points">Pwen</span></div>
+        <div class="stat"><b id="statRank">—</b><span data-i18n="rank">Pozisyon</span></div>
+        <div class="stat"><b id="statWins">0</b><span data-i18n="wins">Viktwa</span></div>
+        <div class="stat"><b id="statLosses">0</b><span data-i18n="losses">Defèt</span></div>
+      </div>
+      <label class="flabel" for="nameInput" data-i18n="nameLabel">Non ou</label>
+      <input type="text" id="nameInput" maxlength="24" autocomplete="off" />
+      <label class="flabel" for="photoInput" data-i18n="uploadPhoto">Voye foto w</label>
+      <input type="file" id="photoInput" class="photo-input" accept="image/*" />
+      <p class="hint" style="text-align:left;margin-top:6px" data-i18n="photoHint">Chwazi yon foto nan galeri w — li ap rete sove.</p>
+      <div class="alert err hidden" id="photoError"></div>
+      <div class="alert ok hidden" id="photoOk"></div>
+      <label class="flabel" data-i18n="presetTitle">Oswa chwazi yon avatar</label>
+      <div class="avatar-grid" id="presetGrid"></div>
+      <div class="btn-row" style="margin-top:16px">
+        <button class="btn primary" id="btnSaveProfile" type="button" data-i18n="saveProfile">Sove</button>
+        <button class="btn" id="btnShareRank" type="button" data-i18n="shareRankBtn">Pataje klasman m</button>
+      </div>
+    </section>
+
+    <!-- settings sheet -->
+    <section class="sheet" id="sheetSettings" aria-label="Settings">
+      <div class="sheet-head"><h2 data-i18n="settings">Paramèt</h2><button class="icon-btn" data-close type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+      <label class="flabel" data-i18n="language">Lang</label>
+      <div class="lang-grid" id="langGrid">
+        <button type="button" data-lang="ht">Kreyòl</button>
+        <button type="button" data-lang="fr">Français</button>
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="es">Español</button>
+      </div>
+      <label class="flabel" data-i18n="symbolColor">Koulè senbòl ou</label>
+      <div class="swatches" id="colorSwatches"></div>
+      <label class="flabel" data-i18n="boardTheme">Tèm tablo a</label>
+      <div class="theme-grid" id="themeGrid"></div>
+      <label class="flabel" for="serverInput" data-i18n="serverTitle">Sèvè jwèt la</label>
+      <input type="url" id="serverInput" autocomplete="off" autocapitalize="off" spellcheck="false" />
+      <p class="hint" style="text-align:left;margin-top:6px" data-i18n="serverHint">Adrès sèvè pou jwèt an liy, klasman ak pwofil.</p>
+      <div class="btn-row" style="margin-top:10px">
+        <button class="btn primary" id="btnSaveServer" type="button" data-i18n="saveProfile">Sove</button>
+      </div>
+    </section>
+
+    <!-- leaderboard sheet -->
+    <section class="sheet" id="sheetLeaderboard" aria-label="Leaderboard">
+      <div class="sheet-head"><h2 data-i18n="leaderboard">Klasman</h2><button class="icon-btn" data-close type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+      <div id="lbBody"></div>
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn" id="btnShareRank2" type="button" data-i18n="shareRankBtn">Pataje klasman m</button>
+      </div>
+    </section>
+
+    <div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= i18n ================= */
+var I18N = {
+  ht: {
+    modeAI:"Kont Òdinatè", mode2P:"2 Jwè", modeOnline:"An Liy",
+    you:"Ou", computer:"Òdinatè", player1:"Jwè 1", player2:"Jwè 2", opponent:"Advèsè", defaultName:"Jwè",
+    yourTurn:"Se tou pa w", oppTurn:"Se tou advèsè a", aiTurn:"Òdinatè a ap reflechi…", p1Turn:"Se tou Jwè 1", p2Turn:"Se tou Jwè 2",
+    youWin:"Ou genyen!", youLose:"Ou pèdi pati a", compWins:"Òdinatè a genyen!", p1Wins:"Jwè 1 genyen!", p2Wins:"Jwè 2 genyen!",
+    newGame:"Nouvo Pati", undo:"Anile", leave:"Kite", leaveSure:"Kite vre? Ou ap pèdi pati a.", cancel:"Anile",
+    createRoom:"Kreye yon Chanm", joinRoom:"Antre nan yon Chanm", findMatch:"Jwenn yon Advèsè",
+    roomCodeLabel:"Kòd chanm ou a", join:"Antre", shareCode:"Pataje kòd la",
+    waitingOpp:"N ap tann yon advèsè rantre…", searching:"N ap chèche yon advèsè…", connected:"Advèsè a konekte! Se pati a kòmanse.",
+    rematch:"Rejwe", rematchAsked:"Ou mande rejwe — n ap tann advèsè a…", rematchOppAsked:"Advèsè a vle rejwe! Peze Rejwe.",
+    serverOff:"Sèvè jwèt la pa reponn kounye a. Mòd an liy, klasman ak pwofil sou sèvè a pa disponib — men ou ka jwe kont òdinatè a oswa a 2 jwè.",
+    serverOffShort:"Sèvè a pa disponib", roomNotFound:"Nou pa jwenn chanm sa a. Verifye kòd la.", roomFull:"Chanm sa a pa disponib ankò.",
+    notYourTurn:"Se pa tou pa w", cellTaken:"Kazo sa a deja pran",
+    profile:"Pwofil ou", settings:"Paramèt", leaderboard:"Klasman",
+    nameLabel:"Non ou", saveProfile:"Sove", savedMsg:"Sove!", uploadPhoto:"Voye foto w",
+    photoHint:"Peze bouton an, chwazi yon foto nan galeri w — li ap rete sove menm lè w kite jwèt la.",
+    photoSavedLocal:"Foto a sove sou aparèy ou a.", photoSavedServer:"Foto a sove nèt — li ap rete menm lè w chanje aparèy.",
+    photoError:"Foto a pa t ka li. Eseye yon lòt foto.", presetTitle:"Oswa chwazi yon avatar",
+    language:"Lang", symbolColor:"Koulè senbòl ou", boardTheme:"Tèm tablo a",
+    themeClassic:"Ble klasik", themeGreen:"Vèt", themeDark:"Fonse", themeSunset:"Kouche solèy",
+    serverTitle:"Sèvè jwèt la", serverHint:"Adrès sèvè a pou jwèt an liy, klasman ak pwofil sou sèvè a.",
+    rank:"Pozisyon", points:"Pwen", wins:"Viktwa", losses:"Defèt",
+    noRankYet:"Jwe yon pati an liy pou w parèt nan klasman an.", lbEmpty:"Poko gen jwè nan klasman an.",
+    lbOffline:"Klasman an bezwen sèvè a — li pa disponib kounye a.", loading:"N ap chaje…",
+    share:"Pataje", shareResult:"Pataje rezilta a", shareRankBtn:"Pataje klasman m", copied:"Kopye!", copyFail:"Kopye a pa mache",
+    dragHint:"Trennen pou w deplase tablo a • Zoome ak bouton + / −", boardLabel:"Tablo jwèt la",
+    colorBlack:"Nwa", colorBlue:"Ble", colorPurple:"Mov", colorGreen:"Vèt", colorOrange:"Zoranj", colorRed:"Wouj",
+    onlineIntro:"Jwe ak nenpòt moun ki konekte: kreye yon chanm epi pataje kòd la, antre ak kòd yon zanmi, oswa jwenn yon advèsè o aza.",
+    pointsNote:"Genyen yon pati an liy fè w pran pwen; pèdi fè w pèdi pwen (sistèm Elo).",
+    forfeitMsg:"Ou kite pati a — advèsè a genyen.", oppLeft:"Advèsè a kite pati a — ou genyen!",
+    shareInvite:function(code){return "Vini jwe Mòpyon avè m! Antre nan chanm mwen an ak kòd sa a: "+code;},
+    shareWin:function(r){return "Mwen fèk genyen yon pati Mòpyon! Kounye a mwen gen "+r+" pwen nan klasman an.";},
+    shareLose:function(r){return "Mwen fèk jwe yon pati Mòpyon. Mwen gen "+r+" pwen nan klasman an — vini eseye bat mwen!";},
+    shareRank:function(rank,r){return "Mwen nimewo "+rank+" nan klasman Mòpyon ak "+r+" pwen!";},
+    shareGame:function(){return "Vini jwe Mòpyon — premye moun ki aliyen 5 senbòl genyen!";},
+    ratingDelta:function(d){return (d>0?"+":"")+d+" pwen";}
+  },
+  fr: {
+    modeAI:"Contre l'ordinateur", mode2P:"2 Joueurs", modeOnline:"En ligne",
+    you:"Vous", computer:"Ordinateur", player1:"Joueur 1", player2:"Joueur 2", opponent:"Adversaire", defaultName:"Joueur",
+    yourTurn:"À vous de jouer", oppTurn:"Au tour de l'adversaire", aiTurn:"L'ordinateur réfléchit…", p1Turn:"Au tour du Joueur 1", p2Turn:"Au tour du Joueur 2",
+    youWin:"Vous gagnez!", youLose:"Vous perdez la partie", compWins:"L'ordinateur gagne!", p1Wins:"Le Joueur 1 gagne!", p2Wins:"Le Joueur 2 gagne!",
+    newGame:"Nouvelle partie", undo:"Annuler", leave:"Quitter", leaveSure:"Vraiment quitter? Vous perdrez cette partie.", cancel:"Annuler",
+    createRoom:"Créer un salon", joinRoom:"Rejoindre un salon", findMatch:"Trouver un adversaire",
+    roomCodeLabel:"Le code de votre salon", join:"Entrer", shareCode:"Partager le code",
+    waitingOpp:"En attente d'un adversaire…", searching:"Recherche d'un adversaire…", connected:"Adversaire connecté! La partie commence.",
+    rematch:"Revanche", rematchAsked:"Revanche demandée — en attente de l'adversaire…", rematchOppAsked:"Votre adversaire veut une revanche! Touchez Revanche.",
+    serverOff:"Le serveur de jeu ne répond pas pour le moment. Le jeu en ligne, le classement et le profil serveur sont indisponibles — mais vous pouvez jouer contre l'ordinateur ou à 2 joueurs.",
+    serverOffShort:"Serveur indisponible", roomNotFound:"Salon introuvable. Vérifiez le code.", roomFull:"Ce salon n'est plus disponible.",
+    notYourTurn:"Ce n'est pas votre tour", cellTaken:"Cette case est déjà prise",
+    profile:"Votre profil", settings:"Paramètres", leaderboard:"Classement",
+    nameLabel:"Votre nom", saveProfile:"Enregistrer", savedMsg:"Enregistré!", uploadPhoto:"Envoyer votre photo",
+    photoHint:"Touchez le bouton, choisissez une photo dans votre galerie — elle restera enregistrée même après avoir quitté le jeu.",
+    photoSavedLocal:"Photo enregistrée sur cet appareil.", photoSavedServer:"Photo enregistrée définitivement — elle restera même si vous changez d'appareil.",
+    photoError:"Impossible de lire cette photo. Essayez-en une autre.", presetTitle:"Ou choisissez un avatar",
+    language:"Langue", symbolColor:"Couleur de votre symbole", boardTheme:"Thème du plateau",
+    themeClassic:"Bleu classique", themeGreen:"Vert", themeDark:"Sombre", themeSunset:"Coucher de soleil",
+    serverTitle:"Serveur de jeu", serverHint:"Adresse du serveur pour le jeu en ligne, le classement et les profils.",
+    rank:"Rang", points:"Points", wins:"Victoires", losses:"Défaites",
+    noRankYet:"Jouez une partie en ligne pour apparaître au classement.", lbEmpty:"Aucun joueur au classement pour le moment.",
+    lbOffline:"Le classement a besoin du serveur — il est indisponible pour le moment.", loading:"Chargement…",
+    share:"Partager", shareResult:"Partager le résultat", shareRankBtn:"Partager mon rang", copied:"Copié!", copyFail:"La copie a échoué",
+    dragHint:"Faites glisser pour déplacer le plateau • Zoomez avec + / −", boardLabel:"Plateau de jeu",
+    colorBlack:"Noir", colorBlue:"Bleu", colorPurple:"Violet", colorGreen:"Vert", colorOrange:"Orange", colorRed:"Rouge",
+    onlineIntro:"Jouez avec n'importe qui en ligne: créez un salon et partagez le code, rejoignez avec le code d'un ami, ou trouvez un adversaire au hasard.",
+    pointsNote:"Gagner une partie en ligne fait gagner des points; perdre en fait perdre (système Elo).",
+    forfeitMsg:"Vous avez quitté la partie — votre adversaire gagne.", oppLeft:"Votre adversaire a quitté la partie — vous gagnez!",
+    shareInvite:function(code){return "Venez jouer à Mòpyon avec moi! Rejoignez mon salon avec ce code: "+code;},
+    shareWin:function(r){return "Je viens de gagner une partie de Mòpyon! J'ai maintenant "+r+" points au classement.";},
+    shareLose:function(r){return "Je viens de jouer une partie de Mòpyon. J'ai "+r+" points au classement — venez essayer de me battre!";},
+    shareRank:function(rank,r){return "Je suis numéro "+rank+" au classement Mòpyon avec "+r+" points!";},
+    shareGame:function(){return "Venez jouer à Mòpyon — le premier qui aligne 5 symboles gagne!";},
+    ratingDelta:function(d){return (d>0?"+":"")+d+" points";}
+  },
+  en: {
+    modeAI:"Vs Computer", mode2P:"2 Players", modeOnline:"Online",
+    you:"You", computer:"Computer", player1:"Player 1", player2:"Player 2", opponent:"Opponent", defaultName:"Player",
+    yourTurn:"Your turn", oppTurn:"Opponent's turn", aiTurn:"Computer is thinking…", p1Turn:"Player 1's turn", p2Turn:"Player 2's turn",
+    youWin:"You win!", youLose:"You lose this game", compWins:"Computer wins!", p1Wins:"Player 1 wins!", p2Wins:"Player 2 wins!",
+    newGame:"New Game", undo:"Undo", leave:"Leave", leaveSure:"Leave for real? You will lose this game.", cancel:"Cancel",
+    createRoom:"Create a Room", joinRoom:"Join a Room", findMatch:"Find an Opponent",
+    roomCodeLabel:"Your room code", join:"Join", shareCode:"Share the code",
+    waitingOpp:"Waiting for an opponent to join…", searching:"Looking for an opponent…", connected:"Opponent connected! The game begins.",
+    rematch:"Rematch", rematchAsked:"Rematch requested — waiting for your opponent…", rematchOppAsked:"Your opponent wants a rematch! Tap Rematch.",
+    serverOff:"The game server isn't responding right now. Online play, the leaderboard and server profiles are unavailable — but you can still play vs the computer or with 2 players.",
+    serverOffShort:"Server unavailable", roomNotFound:"Room not found. Check the code.", roomFull:"That room is no longer available.",
+    notYourTurn:"It's not your turn", cellTaken:"That cell is already taken",
+    profile:"Your Profile", settings:"Settings", leaderboard:"Leaderboard",
+    nameLabel:"Your name", saveProfile:"Save", savedMsg:"Saved!", uploadPhoto:"Upload your photo",
+    photoHint:"Tap the button and pick a photo from your gallery — it stays saved even after you leave the game.",
+    photoSavedLocal:"Photo saved on this device.", photoSavedServer:"Photo saved for good — it will stay even on a new device.",
+    photoError:"That photo couldn't be read. Try another one.", presetTitle:"Or choose an avatar",
+    language:"Language", symbolColor:"Your symbol color", boardTheme:"Board theme",
+    themeClassic:"Classic blue", themeGreen:"Green", themeDark:"Dark", themeSunset:"Sunset",
+    serverTitle:"Game server", serverHint:"Server address for online play, the leaderboard and profiles.",
+    rank:"Rank", points:"Points", wins:"Wins", losses:"Losses",
+    noRankYet:"Play an online game to appear on the leaderboard.", lbEmpty:"No players on the leaderboard yet.",
+    lbOffline:"The leaderboard needs the server — it's unavailable right now.", loading:"Loading…",
+    share:"Share", shareResult:"Share result", shareRankBtn:"Share my rank", copied:"Copied!", copyFail:"Copy failed",
+    dragHint:"Drag to move the board • Zoom with + / −", boardLabel:"Game board",
+    colorBlack:"Black", colorBlue:"Blue", colorPurple:"Purple", colorGreen:"Green", colorOrange:"Orange", colorRed:"Red",
+    onlineIntro:"Play with anyone online: create a room and share the code, join with a friend's code, or get a random opponent.",
+    pointsNote:"Winning an online game earns points; losing costs points (Elo system).",
+    forfeitMsg:"You left the game — your opponent wins.", oppLeft:"Your opponent left the game — you win!",
+    shareInvite:function(code){return "Come play Mòpyon with me! Join my room with this code: "+code;},
+    shareWin:function(r){return "I just won a game of Mòpyon! I now have "+r+" points on the leaderboard.";},
+    shareLose:function(r){return "I just played a game of Mòpyon. I have "+r+" points on the leaderboard — come try to beat me!";},
+    shareRank:function(rank,r){return "I'm #"+rank+" on the Mòpyon leaderboard with "+r+" points!";},
+    shareGame:function(){return "Come play Mòpyon — first to line up 5 symbols wins!";},
+    ratingDelta:function(d){return (d>0?"+":"")+d+" points";}
+  },
+  es: {
+    modeAI:"Contra la computadora", mode2P:"2 Jugadores", modeOnline:"En línea",
+    you:"Tú", computer:"Computadora", player1:"Jugador 1", player2:"Jugador 2", opponent:"Rival", defaultName:"Jugador",
+    yourTurn:"Es tu turno", oppTurn:"Turno del rival", aiTurn:"La computadora está pensando…", p1Turn:"Turno del Jugador 1", p2Turn:"Turno del Jugador 2",
+    youWin:"¡Ganaste!", youLose:"Perdiste esta partida", compWins:"¡Gana la computadora!", p1Wins:"¡Gana el Jugador 1!", p2Wins:"¡Gana el Jugador 2!",
+    newGame:"Nueva partida", undo:"Deshacer", leave:"Salir", leaveSure:"¿Salir de verdad? Perderás esta partida.", cancel:"Cancelar",
+    createRoom:"Crear una sala", joinRoom:"Unirse a una sala", findMatch:"Buscar un rival",
+    roomCodeLabel:"El código de tu sala", join:"Entrar", shareCode:"Compartir el código",
+    waitingOpp:"Esperando a que un rival se una…", searching:"Buscando un rival…", connected:"¡Rival conectado! La partida comienza.",
+    rematch:"Revancha", rematchAsked:"Revancha pedida — esperando a tu rival…", rematchOppAsked:"¡Tu rival quiere revancha! Toca Revancha.",
+    serverOff:"El servidor del juego no responde ahora. El juego en línea, la clasificación y los perfiles del servidor no están disponibles — pero puedes jugar contra la computadora o con 2 jugadores.",
+    serverOffShort:"Servidor no disponible", roomNotFound:"Sala no encontrada. Revisa el código.", roomFull:"Esa sala ya no está disponible.",
+    notYourTurn:"No es tu turno", cellTaken:"Esa casilla ya está ocupada",
+    profile:"Tu perfil", settings:"Ajustes", leaderboard:"Clasificación",
+    nameLabel:"Tu nombre", saveProfile:"Guardar", savedMsg:"¡Guardado!", uploadPhoto:"Sube tu foto",
+    photoHint:"Toca el botón y elige una foto de tu galería — quedará guardada aunque salgas del juego.",
+    photoSavedLocal:"Foto guardada en este dispositivo.", photoSavedServer:"Foto guardada para siempre — quedará aunque cambies de dispositivo.",
+    photoError:"No se pudo leer esa foto. Prueba con otra.", presetTitle:"O elige un avatar",
+    language:"Idioma", symbolColor:"Color de tu símbolo", boardTheme:"Tema del tablero",
+    themeClassic:"Azul clásico", themeGreen:"Verde", themeDark:"Oscuro", themeSunset:"Atardecer",
+    serverTitle:"Servidor del juego", serverHint:"Dirección del servidor para el juego en línea, la clasificación y los perfiles.",
+    rank:"Puesto", points:"Puntos", wins:"Victorias", losses:"Derrotas",
+    noRankYet:"Juega una partida en línea para aparecer en la clasificación.", lbEmpty:"Aún no hay jugadores en la clasificación.",
+    lbOffline:"La clasificación necesita el servidor — no está disponible ahora.", loading:"Cargando…",
+    share:"Compartir", shareResult:"Compartir resultado", shareRankBtn:"Compartir mi puesto", copied:"¡Copiado!", copyFail:"No se pudo copiar",
+    dragHint:"Arrastra para mover el tablero • Zoom con + / −", boardLabel:"Tablero de juego",
+    colorBlack:"Negro", colorBlue:"Azul", colorPurple:"Morado", colorGreen:"Verde", colorOrange:"Naranja", colorRed:"Rojo",
+    onlineIntro:"Juega con cualquiera en línea: crea una sala y comparte el código, únete con el código de un amigo, o consigue un rival al azar.",
+    pointsNote:"Ganar una partida en línea suma puntos; perder resta puntos (sistema Elo).",
+    forfeitMsg:"Saliste de la partida — tu rival gana.", oppLeft:"Tu rival salió de la partida — ¡ganas tú!",
+    shareInvite:function(code){return "¡Ven a jugar Mòpyon conmigo! Únete a mi sala con este código: "+code;},
+    shareWin:function(r){return "¡Acabo de ganar una partida de Mòpyon! Ahora tengo "+r+" puntos en la clasificación.";},
+    shareLose:function(r){return "Acabo de jugar una partida de Mòpyon. Tengo "+r+" puntos en la clasificación — ¡ven a intentar ganarme!";},
+    shareRank:function(rank,r){return "Soy el número "+rank+" en la clasificación de Mòpyon con "+r+" puntos.";},
+    shareGame:function(){return "Ven a jugar Mòpyon — ¡el primero que alinee 5 símbolos gana!";},
+    ratingDelta:function(d){return (d>0?"+":"")+d+" puntos";}
+  }
+};
+function t(key){ var L = I18N[state.lang] || I18N.ht; return (key in L) ? L[key] : (I18N.ht[key] || key); }
+
+/* ================= state & storage ================= */
+var DEFAULT_API = "https://mopyon-server.onrender.com";
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+
+function makeToken(){
+  var s = "", chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  try { var buf = new Uint8Array(24); crypto.getRandomValues(buf); for (var i=0;i<buf.length;i++) s += chars[buf[i]%chars.length]; }
+  catch(e){ for (var j=0;j<24;j++) s += chars[Math.floor(Math.random()*chars.length)]; }
+  return "p_" + s;
+}
+
+var state = {
+  lang: "ht", color: "#17181c", theme: "classic", apiBase: DEFAULT_API,
+  token: null, name: "", preset: "star", photo: null, photoOnServer: false,
+  rating: 1000, wins: 0, losses: 0, rank: null,
+  mode: "ai"
+};
+(function loadLocal(){
+  var prefs = null, prof = null;
+  try { prefs = JSON.parse(lsGet("mopyon_prefs") || "null"); } catch(e){}
+  try { prof = JSON.parse(lsGet("mopyon_profile") || "null"); } catch(e){}
+  if (prefs) {
+    if (I18N[prefs.lang]) state.lang = prefs.lang;
+    if (prefs.color) state.color = prefs.color;
+    if (prefs.theme) state.theme = prefs.theme;
+    if (prefs.apiBase) state.apiBase = prefs.apiBase;
+  }
+  state.token = lsGet("mopyon_token");
+  if (!state.token || state.token.length < 8) { state.token = makeToken(); lsSet("mopyon_token", state.token); }
+  if (prof) {
+    if (prof.name) state.name = prof.name;
+    if (prof.preset) state.preset = prof.preset;
+    if (prof.photo) state.photo = prof.photo;
+    if (typeof prof.rating === "number") state.rating = prof.rating;
+    if (typeof prof.wins === "number") state.wins = prof.wins;
+    if (typeof prof.losses === "number") state.losses = prof.losses;
+    state.photoOnServer = !!prof.photoOnServer;
+  }
+})();
+function savePrefs(){ lsSet("mopyon_prefs", JSON.stringify({ lang: state.lang, color: state.color, theme: state.theme, apiBase: state.apiBase })); }
+function saveProfileLocal(){
+  lsSet("mopyon_profile", JSON.stringify({ name: state.name, preset: state.preset, photo: state.photo, photoOnServer: state.photoOnServer, rating: state.rating, wins: state.wins, losses: state.losses }));
+}
+function myName(){ return state.name || t("defaultName"); }
+
+/* ================= avatar presets ================= */
+var PRESETS = {
+  star:  { bg:"#f59e0b", path:"M12 2.5l2.9 6.2 6.8.8-5 4.6 1.3 6.7L12 17.4l-6 3.4 1.3-6.7-5-4.6 6.8-.8z" },
+  crown: { bg:"#7c3aed", path:"M3 8l4.8 3.6L12 5l4.2 6.6L21 8l-1.6 9.5H4.6z M4.8 19h14.4v1.8H4.8z" },
+  bolt:  { bg:"#2563eb", path:"M13.2 2L4.8 13.6h6L9.6 22l8.6-11.8h-6.2z" },
+  heart: { bg:"#e11d48", path:"M12 20.6C6.9 16.6 3 13.3 3 9.4 3 6.5 5.2 4.6 7.7 4.6c1.7 0 3.4.9 4.3 2.4.9-1.5 2.6-2.4 4.3-2.4 2.5 0 4.7 1.9 4.7 4.8 0 3.9-3.9 7.2-9 11.2z" },
+  gem:   { bg:"#0891b2", path:"M6.2 3.8h11.6L21 9l-9 11.2L3 9z M3 9h18 M9.2 9L12 20.2 14.8 9 M6.2 3.8L9.2 9l2.8-5.2L14.8 9l2.8-5.2" },
+  moon:  { bg:"#334155", path:"M20.2 14.6A8.6 8.6 0 1 1 9.4 3.8a7.2 7.2 0 0 0 10.8 10.8z" },
+  smile: { bg:"#16a34a", path:"" },
+  flower:{ bg:"#db2777", path:"" }
+};
+function presetSVG(id){
+  var p = PRESETS[id] || PRESETS.star;
+  var inner = "";
+  if (id === "smile") {
+    inner = '<circle cx="8.6" cy="9.6" r="1.5" fill="#fff"/><circle cx="15.4" cy="9.6" r="1.5" fill="#fff"/><path d="M7.2 13.6c1.4 1.9 3 2.8 4.8 2.8s3.4-.9 4.8-2.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>';
+  } else if (id === "flower") {
+    inner = '<g fill="#fff"><circle cx="12" cy="6.6" r="3"/><circle cx="17" cy="10.4" r="3"/><circle cx="15.4" cy="16.4" r="3"/><circle cx="8.6" cy="16.4" r="3"/><circle cx="7" cy="10.4" r="3"/></g><circle cx="12" cy="11.6" r="2.4" fill="#f59e0b"/>';
+  } else if (id === "gem") {
+    inner = '<path d="'+p.path+'" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/>';
+  } else {
+    inner = '<path d="'+p.path+'" fill="#fff"/>';
+  }
+  return '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect width="24" height="24" fill="'+p.bg+'"/>'+inner+'</svg>';
+}
+function avatarHTML(photo, preset){
+  if (photo) return '<img src="'+photo+'" alt="" />';
+  return presetSVG(preset || "star");
+}
+function setAvatar(el, photo, preset){ if (el) el.innerHTML = avatarHTML(photo, preset); }
+
+/* ================= server API ================= */
+var serverOnline = null; // null = unknown
+function setServerAlert(){
+  var a = document.getElementById("serverAlert");
+  if (state.mode === "online" && serverOnline === false) {
+    a.textContent = t("serverOff"); a.classList.remove("hidden");
+  } else a.classList.add("hidden");
+}
+function api(action, payload, timeoutMs){
+  var base = (state.apiBase || DEFAULT_API).replace(/\/+$/, "");
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, timeoutMs || 15000);
+  var opts = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}) };
+  if (ctrl) opts.signal = ctrl.signal;
+  return fetch(base + "/api/" + action, opts).then(function(res){
+    clearTimeout(timer);
+    return res.text().then(function(txt){
+      var data = {};
+      try { data = txt ? JSON.parse(txt) : {}; } catch(e){}
+      if (!res.ok) { var err = new Error(data.error || ("HTTP " + res.status)); err.code = data.error || ("HTTP_" + res.status); throw err; }
+      serverOnline = true; setServerAlert();
+      return data;
+    });
+  }).catch(function(e){
+    clearTimeout(timer);
+    if (e && (e.code === "NOT_YOUR_TURN" || e.code === "CELL_TAKEN" || e.code === "ROOM_NOT_FOUND" || e.code === "ROOM_FULL" || e.code === "ROOM_STARTED")) { serverOnline = true; setServerAlert(); throw e; }
+    serverOnline = false; setServerAlert();
+    throw e;
+  });
+}
+function profilePayload(){
+  var p = { playerToken: state.token, name: myName() };
+  if (state.photo && state.photoOnServer) { /* photo already on server */ }
+  else if (!state.photo) p.avatarPreset = state.preset;
+  else p.avatarPreset = state.preset;
+  return p;
+}
+</script>
+
+<script>
+"use strict";
+/* ================= board themes ================= */
+var THEMES = {
+  classic: { bg:"#ffffff", grid:"#2f6fb4", gridSoft:"rgba(47,111,180,.35)", lastMark:"#f59e0b" },
+  green:   { bg:"#f0f8ec", grid:"#3d9950", gridSoft:"rgba(61,153,80,.35)",  lastMark:"#d97706" },
+  dark:    { bg:"#141e2c", grid:"#54748f", gridSoft:"rgba(120,160,190,.30)", lastMark:"#fbbf24" },
+  sunset:  { bg:"#fff1de", grid:"#dd7a35", gridSoft:"rgba(221,122,53,.35)",  lastMark:"#2563eb" }
+};
+var SYMBOL_COLORS = ["#17181c", "#2563eb", "#7c3aed", "#15803d", "#ea580c"];
+var COLOR_KEYS = { "#17181c":"colorBlack", "#2563eb":"colorBlue", "#7c3aed":"colorPurple", "#15803d":"colorGreen", "#ea580c":"colorOrange" };
+var WIN_LINE_COLOR = "#2563eb";
+
+/* ================= game state ================= */
+var game = {
+  stones: new Map(), order: [], turn: "X", winner: null, winLine: null, last: null, started: false
+};
+function key(x,y){ return x + "," + y; }
+function resetGame(){
+  game.stones.clear(); game.order = []; game.turn = "X"; game.winner = null; game.winLine = null; game.last = null; game.started = true;
+  cam.x = 0; cam.y = 0;
+}
+function checkWin(x, y, sym){
+  var dirs = [[1,0],[0,1],[1,1],[1,-1]];
+  for (var d = 0; d < 4; d++) {
+    var dx = dirs[d][0], dy = dirs[d][1], run = [{x:x,y:y}], i, nx, ny;
+    for (i = 1; i < 5; i++) { nx = x + dx*i; ny = y + dy*i; if (game.stones.get(key(nx,ny)) === sym) run.push({x:nx,y:ny}); else break; }
+    for (i = 1; i < 5; i++) { nx = x - dx*i; ny = y - dy*i; if (game.stones.get(key(nx,ny)) === sym) run.unshift({x:nx,y:ny}); else break; }
+    if (run.length >= 5) return run.slice(0, 5);
+  }
+  return null;
+}
+function placeStone(x, y, sym){
+  game.stones.set(key(x,y), sym); game.order.push({x:x, y:y, sym:sym}); game.last = {x:x, y:y};
+  var line = checkWin(x, y, sym);
+  if (line) { game.winner = sym; game.winLine = line; }
+  else game.turn = (sym === "X") ? "O" : "X";
+  draw();
+}
+
+/* ================= canvas board ================= */
+var canvas = document.getElementById("board"), ctx = canvas.getContext("2d");
+var cam = { x: 0, y: 0, cell: 38 };
+var viewW = 0, viewH = 0, dpr = 1;
+function fitCanvas(){
+  var r = canvas.getBoundingClientRect();
+  dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  viewW = r.width; viewH = r.height;
+  canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+  draw();
+}
+function cellColor(sym){
+  // "my" stones use my chosen color; the other symbol keeps the reference colors
+  var mine = mySymbol();
+  if (sym === mine) {
+    if (state.theme === "dark" && state.color === "#17181c") return "#f1f5f9";
+    return state.color;
+  }
+  return sym === "X" ? "#17181c" : "#dc2626";
+}
+function draw(){
+  if (!viewW) return;
+  var th = THEMES[state.theme] || THEMES.classic, cell = cam.cell;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = th.bg; ctx.fillRect(0, 0, viewW, viewH);
+  var cx = viewW/2 - cam.x*cell, cy = viewH/2 - cam.y*cell;
+  var x0 = Math.floor((0 - cx)/cell) - 1, x1 = Math.ceil((viewW - cx)/cell) + 1;
+  var y0 = Math.floor((0 - cy)/cell) - 1, y1 = Math.ceil((viewH - cy)/cell) + 1;
+  ctx.lineWidth = 1;
+  var i, px, py;
+  for (i = x0; i <= x1; i++) {
+    px = Math.round(cx + i*cell) + .5;
+    ctx.strokeStyle = (i === 0) ? th.grid : th.gridSoft;
+    ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, viewH); ctx.stroke();
+  }
+  for (i = y0; i <= y1; i++) {
+    py = Math.round(cy + i*cell) + .5;
+    ctx.strokeStyle = (i === 0) ? th.grid : th.gridSoft;
+    ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(viewW, py); ctx.stroke();
+  }
+  ctx.strokeStyle = th.grid; ctx.lineWidth = 1.6;
+  ctx.strokeRect(cx - .5*cell + .5, cy - .5*cell + .5, cell - 1, cell - 1);
+  // stones
+  game.stones.forEach(function(sym, k){
+    var parts = k.split(","), gx = +parts[0], gy = +parts[1];
+    var sx = cx + gx*cell, sy = cy + gy*cell, r = cell*0.32;
+    ctx.strokeStyle = cellColor(sym); ctx.lineWidth = Math.max(2.5, cell*0.11); ctx.lineCap = "round";
+    if (sym === "X") {
+      ctx.beginPath();
+      ctx.moveTo(sx - r, sy - r); ctx.lineTo(sx + r, sy + r);
+      ctx.moveTo(sx + r, sy - r); ctx.lineTo(sx - r, sy + r);
+      ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI*2); ctx.stroke();
+    }
+    if (game.last && game.last.x === gx && game.last.y === gy && !game.winner) {
+      ctx.strokeStyle = th.lastMark; ctx.lineWidth = 2;
+      ctx.strokeRect(sx - cell/2 + 3, sy - cell/2 + 3, cell - 6, cell - 6);
+    }
+  });
+  // winning line — blue, through the five
+  if (game.winLine && game.winLine.length >= 2) {
+    var a = game.winLine[0], b = game.winLine[game.winLine.length - 1];
+    var ax = cx + a.x*cell, ay = cy + a.y*cell, bx = cx + b.x*cell, by = cy + b.y*cell;
+    var dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1, ext = cell*0.42;
+    ctx.strokeStyle = WIN_LINE_COLOR; ctx.lineWidth = Math.max(4, cell*0.15); ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(ax - dx/len*ext, ay - dy/len*ext);
+    ctx.lineTo(bx + dx/len*ext, by + dy/len*ext);
+    ctx.stroke();
+  }
+}
+function centerBoard(){
+  if (!game.order.length) { cam.x = 0; cam.y = 0; draw(); return; }
+  var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  game.order.forEach(function(m){ minX = Math.min(minX,m.x); maxX = Math.max(maxX,m.x); minY = Math.min(minY,m.y); maxY = Math.max(maxY,m.y); });
+  cam.x = (minX + maxX)/2; cam.y = (minY + maxY)/2;
+  draw();
+}
+function zoomBy(f, px, py){
+  var old = cam.cell, next = Math.max(18, Math.min(72, old * f));
+  if (next === old) return;
+  if (px == null) { px = viewW/2; py = viewH/2; }
+  var bx = cam.x + (px - viewW/2)/old, by = cam.y + (py - viewH/2)/old;
+  cam.cell = next;
+  cam.x = bx - (px - viewW/2)/next; cam.y = by - (py - viewH/2)/next;
+  draw();
+}
+
+/* pointer: tap = play, drag = pan, pinch = zoom */
+var pointers = new Map(), dragInfo = null, pinchInfo = null;
+canvas.addEventListener("pointerdown", function(e){
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+  if (pointers.size === 1) dragInfo = { sx: e.offsetX, sy: e.offsetY, cx: cam.x, cy: cam.y, moved: false };
+  if (pointers.size === 2) {
+    var pts = Array.from(pointers.values());
+    pinchInfo = { d: Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y), cell: cam.cell, mx: (pts[0].x+pts[1].x)/2, my: (pts[0].y+pts[1].y)/2, cx: cam.x, cy: cam.y };
+    dragInfo = null;
+  }
+});
+canvas.addEventListener("pointermove", function(e){
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+  if (pinchInfo && pointers.size === 2) {
+    var pts = Array.from(pointers.values());
+    var d = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
+    if (d > 0 && pinchInfo.d > 0) {
+      cam.cell = Math.max(18, Math.min(72, pinchInfo.cell * d / pinchInfo.d));
+      cam.x = pinchInfo.cx - ((pts[0].x+pts[1].x)/2 - pinchInfo.mx)/cam.cell;
+      cam.y = pinchInfo.cy - ((pts[0].y+pts[1].y)/2 - pinchInfo.my)/cam.cell;
+      draw();
+    }
+    return;
+  }
+  if (dragInfo) {
+    var dx = e.offsetX - dragInfo.sx, dy = e.offsetY - dragInfo.sy;
+    if (Math.abs(dx) + Math.abs(dy) > 7) dragInfo.moved = true;
+    if (dragInfo.moved) { cam.x = dragInfo.cx - dx/cam.cell; cam.y = dragInfo.cy - dy/cam.cell; draw(); }
+  }
+});
+function pointerEnd(e){
+  var wasTap = dragInfo && !dragInfo.moved && pointers.size === 1;
+  var tx = e.offsetX, ty = e.offsetY;
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinchInfo = null;
+  if (pointers.size === 0) {
+    if (wasTap) handleTap(tx, ty);
+    dragInfo = null;
+  }
+}
+canvas.addEventListener("pointerup", pointerEnd);
+canvas.addEventListener("pointercancel", function(e){ pointers.delete(e.pointerId); if (pointers.size < 2) pinchInfo = null; if (!pointers.size) dragInfo = null; });
+canvas.addEventListener("wheel", function(e){ e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 0.89, e.offsetX, e.offsetY); }, { passive: false });
+
+function screenToCell(px, py){
+  return { x: Math.round(cam.x + (px - viewW/2)/cam.cell), y: Math.round(cam.y + (py - viewH/2)/cam.cell) };
+}
+
+/* ================= computer opponent ================= */
+function dirScore(x, y, sym, dx, dy){
+  var count = 1, open = 0, i, nx, ny;
+  for (i = 1; i < 5; i++) { nx = x+dx*i; ny = y+dy*i; if (game.stones.get(key(nx,ny)) === sym) count++; else { if (!game.stones.has(key(nx,ny))) open++; break; } }
+  for (i = 1; i < 5; i++) { nx = x-dx*i; ny = y-dy*i; if (game.stones.get(key(nx,ny)) === sym) count++; else { if (!game.stones.has(key(nx,ny))) open++; break; } }
+  if (count >= 5) return 1000000;
+  if (count === 4) return open === 2 ? 120000 : 12000;
+  if (count === 3) return open === 2 ? 6000 : 500;
+  if (count === 2) return open === 2 ? 320 : 45;
+  return open === 2 ? 24 : 5;
+}
+function cellScore(x, y, sym){
+  var dirs = [[1,0],[0,1],[1,1],[1,-1]], s = 0;
+  for (var d = 0; d < 4; d++) s += dirScore(x, y, sym, dirs[d][0], dirs[d][1]);
+  return s;
+}
+function aiPick(){
+  if (!game.order.length) return { x: 0, y: 0 };
+  var cand = new Map();
+  game.order.forEach(function(m){
+    for (var dx = -2; dx <= 2; dx++) for (var dy = -2; dy <= 2; dy++) {
+      var nx = m.x+dx, ny = m.y+dy, k = key(nx,ny);
+      if (!game.stones.has(k)) cand.set(k, { x: nx, y: ny });
+    }
+  });
+  var best = null, bestScore = -1;
+  cand.forEach(function(c){
+    var s = cellScore(c.x, c.y, "O") + cellScore(c.x, c.y, "X") * 0.94 + Math.random() * 14;
+    if (s > bestScore) { bestScore = s; best = c; }
+  });
+  return best;
+}
+var aiTimer = null;
+function maybeAiMove(){
+  if (state.mode !== "ai" || game.winner || game.turn !== "O") return;
+  updateStatus();
+  aiTimer = setTimeout(function(){
+    if (state.mode !== "ai" || game.winner || game.turn !== "O") return;
+    var mv = aiPick();
+    if (mv) placeStone(mv.x, mv.y, "O");
+    afterLocalMove();
+  }, 420);
+}
+
+/* ================= local play flow ================= */
+function mySymbol(){
+  if (state.mode === "online") return online.mySym || "X";
+  return "X"; // offline: the person at this device starts as X (2P shares the device)
+}
+function handleTap(px, py){
+  if (game.winner) return;
+  var c = screenToCell(px, py);
+  if (game.stones.has(key(c.x, c.y))) return;
+  if (state.mode === "online") { onlineTap(c.x, c.y); return; }
+  if (state.mode === "ai" && game.turn !== "X") return;
+  placeStone(c.x, c.y, game.turn);
+  afterLocalMove();
+}
+function afterLocalMove(){
+  updatePlayers(); updateStatus(); updateControls();
+  if (!game.winner && state.mode === "ai") maybeAiMove();
+}
+function undoLocal(){
+  if (state.mode === "online" || !game.order.length) return;
+  if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+  var steps = (state.mode === "ai" && game.order.length >= 2 && !game.winner) ? 2 : 1;
+  // in vs-AI, if the human just won, undo only the winning move; otherwise undo a full round
+  if (state.mode === "ai" && game.winner === "X") steps = 1;
+  for (var i = 0; i < steps && game.order.length; i++) {
+    var m = game.order.pop(); game.stones.delete(key(m.x, m.y));
+  }
+  var lastM = game.order[game.order.length - 1];
+  game.last = lastM ? { x: lastM.x, y: lastM.y } : null;
+  game.winner = null; game.winLine = null;
+  game.turn = lastM ? (lastM.sym === "X" ? "O" : "X") : "X";
+  if (state.mode === "ai" && game.turn === "O" && game.order.length) { game.turn = "X"; var m2 = game.order.pop(); game.stones.delete(key(m2.x, m2.y)); var l2 = game.order[game.order.length-1]; game.last = l2 ? {x:l2.x,y:l2.y} : null; }
+  draw(); updatePlayers(); updateStatus(); updateControls();
+}
+</script>
+
+<script>
+"use strict";
+/* ================= UI helpers ================= */
+function $(id){ return document.getElementById(id); }
+var toastTimer = null;
+function toast(msg){
+  var el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2600);
+}
+function copyText(txt){
+  function done(){ toast(t("copied")); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done, function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch(e){ toast(t("copyFail")); }
+    document.body.removeChild(ta);
+  }
+}
+function shareText(txt){
+  if (navigator.share) {
+    navigator.share({ text: txt }).catch(function(){});
+  } else copyText(txt);
+}
+
+/* opponent identity for the O/X cards */
+function identities(){
+  if (state.mode === "ai") return {
+    X: { name: myName(), photo: state.photo, preset: state.preset, sub: t("points") + ": " + state.rating },
+    O: { name: t("computer"), photo: null, preset: "bolt", sub: "" }
+  };
+  if (state.mode === "2p") return {
+    X: { name: t("player1"), photo: null, preset: "star", sub: "" },
+    O: { name: t("player2"), photo: null, preset: "heart", sub: "" }
+  };
+  // online
+  var meHost = online.role !== "guest";
+  var me = { name: myName(), photo: state.photo, preset: state.preset, sub: t("points") + ": " + state.rating };
+  var op = online.opp || { name: t("opponent"), photo: null, preset: "moon", sub: "" };
+  return meHost ? { X: me, O: op } : { X: op, O: me };
+}
+function updatePlayers(){
+  var id = identities();
+  setAvatar($("avatarX"), id.X.photo, id.X.preset); setAvatar($("avatarO"), id.O.photo, id.O.preset);
+  $("nameX").textContent = id.X.name; $("nameO").textContent = id.O.name;
+  $("subX").textContent = id.X.sub || ""; $("subO").textContent = id.O.sub || "";
+  $("symX").style.color = cellColor("X"); $("symO").style.color = cellColor("O");
+  $("cardX").classList.toggle("turn", !game.winner && game.turn === "X");
+  $("cardO").classList.toggle("turn", !game.winner && game.turn === "O");
+  // header chip
+  setAvatar($("chipAvatar"), state.photo, state.preset);
+  $("chipName").textContent = myName();
+  $("chipRating").textContent = state.rating + " " + t("points").toLowerCase();
+  $("profileAvatar") && setAvatar($("profileAvatar"), state.photo, state.preset);
+  $("profileNameBig").textContent = myName();
+  $("statRating").textContent = state.rating;
+  $("statWins").textContent = state.wins;
+  $("statLosses").textContent = state.losses;
+  $("statRank").textContent = state.rank ? "#" + state.rank : "—";
+}
+function statusText(){
+  if (game.winner) {
+    if (state.mode === "ai") return game.winner === "X" ? { txt: t("youWin"), cls: "win" } : { txt: t("compWins"), cls: "lose" };
+    if (state.mode === "2p") return { txt: game.winner === "X" ? t("p1Wins") : t("p2Wins"), cls: "win" };
+    return game.winner === mySymbol() ? { txt: t("youWin"), cls: "win" } : { txt: t("youLose"), cls: "lose" };
+  }
+  if (state.mode === "ai") return { txt: game.turn === "X" ? t("yourTurn") + " (X)" : t("aiTurn"), cls: "" };
+  if (state.mode === "2p") return { txt: game.turn === "X" ? t("p1Turn") + " (X)" : t("p2Turn") + " (O)", cls: "" };
+  if (!online.code) return { txt: "", cls: "" };
+  if (online.status === "waiting") return { txt: t("waitingOpp"), cls: "" };
+  return { txt: game.turn === mySymbol() ? t("yourTurn") + " (" + mySymbol() + ")" : t("oppTurn"), cls: "" };
+}
+function updateStatus(){
+  var s = statusText(), bar = $("statusBar");
+  var extra = "";
+  if (game.winner && state.mode === "online" && online.lastDelta != null) {
+    extra = " · " + t("ratingDelta")(online.lastDelta);
+  }
+  bar.textContent = s.txt + extra;
+  bar.className = "status-bar" + (s.cls ? " " + s.cls : "");
+}
+function updateControls(){
+  $("btnUndo").classList.toggle("hidden", state.mode === "online");
+  var showEnd = !!game.winner;
+  $("btnShareResult").classList.toggle("hidden", !showEnd);
+  var canRematch = showEnd && state.mode === "online" && online.code && !online.rematchSent;
+  $("btnRematch").classList.toggle("hidden", !canRematch);
+  if (showEnd && state.mode === "online" && online.rematchSent) { /* keep hidden until reset */ }
+}
+
+/* ================= sheets ================= */
+function openSheet(id){
+  closeSheets();
+  $(id).classList.add("open"); $("backdrop").classList.add("open");
+}
+function closeSheets(){
+  document.querySelectorAll(".sheet").forEach(function(s){ s.classList.remove("open"); });
+  $("backdrop").classList.remove("open");
+}
+$("backdrop").addEventListener("click", closeSheets);
+document.querySelectorAll("[data-close]").forEach(function(b){ b.addEventListener("click", closeSheets); });
+
+/* ================= i18n apply ================= */
+function applyI18n(){
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll("[data-i18n]").forEach(function(el){ el.textContent = t(el.getAttribute("data-i18n")); });
+  canvas.setAttribute("aria-label", t("boardLabel"));
+  document.querySelectorAll("#langGrid button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-lang") === state.lang); });
+  buildColorSwatches(); buildThemeGrid(); buildPresetGrid();
+  updatePlayers(); updateStatus(); updateControls(); setServerAlert();
+  if (online.code) renderRoomStatus();
+}
+function setLang(l){ if (!I18N[l]) return; state.lang = l; savePrefs(); applyI18n(); }
+
+/* ================= settings builders ================= */
+function buildColorSwatches(){
+  var box = $("colorSwatches"); box.innerHTML = "";
+  SYMBOL_COLORS.forEach(function(c){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "swatch" + (state.color === c ? " on" : "");
+    b.style.background = c; b.setAttribute("aria-label", t(COLOR_KEYS[c] || "colorBlack"));
+    b.title = t(COLOR_KEYS[c] || "colorBlack");
+    b.addEventListener("click", function(){ state.color = c; savePrefs(); buildColorSwatches(); updatePlayers(); draw(); });
+    box.appendChild(b);
+  });
+}
+function buildThemeGrid(){
+  var box = $("themeGrid"); box.innerHTML = "";
+  Object.keys(THEMES).forEach(function(name){
+    var th = THEMES[name];
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "theme-opt" + (state.theme === name ? " on" : "");
+    var cv = document.createElement("canvas"); cv.width = 120; cv.height = 44;
+    var g = cv.getContext("2d");
+    g.fillStyle = th.bg; g.fillRect(0, 0, 120, 44);
+    g.strokeStyle = th.gridSoft; g.lineWidth = 1;
+    for (var i = 1; i < 5; i++) { g.beginPath(); g.moveTo(i*24, 0); g.lineTo(i*24, 44); g.stroke(); }
+    for (var j = 1; j < 2; j++) { g.beginPath(); g.moveTo(0, j*24); g.lineTo(120, j*24); g.stroke(); }
+    g.strokeStyle = "#17181c"; g.lineWidth = 3; g.lineCap = "round";
+    g.beginPath(); g.moveTo(30, 6); g.lineTo(42, 18); g.moveTo(42, 6); g.lineTo(30, 18); g.stroke();
+    g.strokeStyle = "#dc2626"; g.beginPath(); g.arc(84, 24, 7, 0, Math.PI*2); g.stroke();
+    g.strokeStyle = WIN_LINE_COLOR; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(24, 36); g.lineTo(96, 12); g.stroke();
+    b.appendChild(cv);
+    var sp = document.createElement("span"); sp.textContent = t("theme" + name.charAt(0).toUpperCase() + name.slice(1)); b.appendChild(sp);
+    b.addEventListener("click", function(){ state.theme = name; savePrefs(); buildThemeGrid(); updatePlayers(); draw(); });
+    box.appendChild(b);
+  });
+}
+function buildPresetGrid(){
+  var box = $("presetGrid"); if (!box) return; box.innerHTML = "";
+  Object.keys(PRESETS).forEach(function(id){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = (!state.photo && state.preset === id) ? "on" : "";
+    b.innerHTML = '<span class="avatar">' + presetSVG(id) + '</span>';
+    b.addEventListener("click", function(){
+      state.preset = id; state.photo = null; state.photoOnServer = false;
+      saveProfileLocal(); buildPresetGrid(); updatePlayers();
+      syncProfileToServer();
+    });
+    box.appendChild(b);
+  });
+}
+
+/* ================= profile sync ================= */
+var syncTimer = null;
+function syncProfileToServer(){
+  // best-effort: pushes name + preset so the server profile (and other devices) stay current
+  api("getprofile", { playerToken: state.token }).then(function(d){
+    var p = d.profile || d;
+    if (p) {
+      if (typeof p.rating === "number") state.rating = p.rating;
+      if (typeof p.wins === "number") state.wins = p.wins;
+      if (typeof p.losses === "number") state.losses = p.losses;
+      if (!state.photo && p.avatarUrl) { state.photo = p.avatarUrl; state.photoOnServer = true; }
+      else if (!state.photo && p.photoUrl) { state.photo = p.photoUrl; state.photoOnServer = true; }
+      else if (!state.photo && p.avatarBlobUrl) { state.photo = p.avatarBlobUrl; state.photoOnServer = true; }
+      saveProfileLocal(); updatePlayers(); buildPresetGrid();
+    }
+  }).catch(function(){});
+}
+function refreshMyStats(){
+  api("getleaderboard", { playerToken: state.token, limit: 50 }).then(function(d){
+    var me = d.me || d.self || null;
+    if (me) {
+      if (typeof me.rating === "number") state.rating = me.rating;
+      if (typeof me.wins === "number") state.wins = me.wins;
+      if (typeof me.losses === "number") state.losses = me.losses;
+      if (typeof me.rank === "number") state.rank = me.rank;
+      saveProfileLocal(); updatePlayers();
+    }
+  }).catch(function(){});
+}
+
+/* ================= photo upload ================= */
+$("photoInput").addEventListener("change", function(){
+  var file = this.files && this.files[0];
+  var errBox = $("photoError"), okBox = $("photoOk");
+  errBox.classList.add("hidden"); okBox.classList.add("hidden");
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onerror = function(){ errBox.textContent = t("photoError"); errBox.classList.remove("hidden"); };
+  reader.onload = function(){
+    var img = new Image();
+    img.onerror = function(){ errBox.textContent = t("photoError"); errBox.classList.remove("hidden"); };
+    img.onload = function(){
+      try {
+        var size = 256, cv = document.createElement("canvas");
+        var scale = Math.min(1, size / Math.max(img.width, img.height));
+        cv.width = Math.max(1, Math.round(img.width * scale));
+        cv.height = Math.max(1, Math.round(img.height * scale));
+        // center-crop to square for a clean round avatar
+        var side = Math.min(img.width, img.height);
+        cv.width = 256; cv.height = 256;
+        cv.getContext("2d").drawImage(img, (img.width - side)/2, (img.height - side)/2, side, side, 0, 0, 256, 256);
+        var dataUrl = cv.toDataURL("image/jpeg", 0.85);
+        state.photo = dataUrl; state.photoOnServer = false;
+        saveProfileLocal(); buildPresetGrid(); updatePlayers();
+        okBox.textContent = t("photoSavedLocal"); okBox.classList.remove("hidden");
+        // upload to the server so the photo survives a cleared device
+        var b64 = dataUrl.split(",")[1] || "";
+        api("uploadavatar", { playerToken: state.token, dataBase64: b64, mimeType: "image/jpeg", name: myName(), avatarPreset: state.preset }, 30000)
+          .then(function(d){
+            state.photoOnServer = true;
+            var url = d.url || d.avatarUrl || (d.avatar && d.avatar.url);
+            if (url) state.photo = url;
+            saveProfileLocal(); updatePlayers();
+            okBox.textContent = t("photoSavedServer");
+          })
+          .catch(function(){ /* local copy already saved; will retry on next open */ });
+      } catch(e) {
+        errBox.textContent = t("photoError"); errBox.classList.remove("hidden");
+      }
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+  this.value = "";
+});
+
+/* ================= leaderboard ================= */
+function renderLeaderboard(){
+  var body = $("lbBody");
+  body.innerHTML = '<div class="empty-note"><span class="spin"></span>' + t("loading") + '</div>';
+  api("getleaderboard", { playerToken: state.token, limit: 50 }).then(function(d){
+    var list = d.players || d.entries || d.leaderboard || d.top || [];
+    var me = d.me || d.self || null;
+    if (me) {
+      if (typeof me.rating === "number") state.rating = me.rating;
+      if (typeof me.wins === "number") state.wins = me.wins;
+      if (typeof me.losses === "number") state.losses = me.losses;
+      if (typeof me.rank === "number") state.rank = me.rank;
+      saveProfileLocal(); updatePlayers();
+    }
+    if (!list.length) { body.innerHTML = '<div class="empty-note">' + t("lbEmpty") + '</div>'; return; }
+    var html = "";
+    list.forEach(function(p, i){
+      var rank = p.rank || (i + 1);
+      var isMe = (state.rank && rank === state.rank && p.name === myName()) || p.playerToken === state.token || p.isMe;
+      var photo = p.avatarUrl || p.photoUrl || null;
+      html += '<div class="lb-row' + (isMe ? " me" : "") + '">' +
+        '<span class="lb-rank">' + rank + '</span>' +
+        '<span class="avatar">' + avatarHTML(photo, p.avatarPreset || p.preset || "star") + '</span>' +
+        '<span class="lb-name">' + escapeHtml(p.name || "?") + '</span>' +
+        '<span class="lb-wl">' + (p.wins || 0) + 'W · ' + (p.losses || 0) + 'L</span>' +
+        '<span class="lb-pts">' + (p.rating || 1000) + '</span></div>';
+    });
+    if (state.rank) html += '<div class="empty-note">' + t("rank") + ': <b>#' + state.rank + '</b> · ' + state.rating + ' ' + t("points") + '</div>';
+    else html += '<div class="empty-note">' + t("noRankYet") + '</div>';
+    body.innerHTML = html;
+  }).catch(function(){
+    body.innerHTML = '<div class="empty-note">' + t("lbOffline") + '</div>';
+  });
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; });
+}
+</script>
+
+<script>
+"use strict";
+/* ================= online play ================= */
+var online = {
+  code: null, role: null, mySym: "X", status: null, opp: null,
+  pollTimer: null, rematchSent: false, oppWantsRematch: false,
+  lastDelta: null, finishedHandled: false, appliedMoves: -1, busy: false
+};
+function normSym(v){
+  if (v === "host") return "X";
+  if (v === "guest") return "O";
+  if (v === "X" || v === "O") return v;
+  return null;
+}
+function roomFromResponse(d){
+  if (!d) return null;
+  return d.room || d.state || d;
+}
+function stopPolling(){ if (online.pollTimer) { clearInterval(online.pollTimer); online.pollTimer = null; } }
+function startPolling(){
+  stopPolling();
+  online.pollTimer = setInterval(pollRoom, 1500);
+}
+function pollRoom(){
+  if (!online.code) return;
+  api("getroomstate", { code: online.code, playerToken: state.token }).then(function(d){
+    online.pollFails = 0;
+    var room = roomFromResponse(d);
+    if (room) applyRoom(room);
+  }).catch(function(e){
+    online.pollFails = (online.pollFails || 0) + 1;
+    if (online.pollFails >= 4) stopPolling();
+  });
+}
+function applyRoom(room){
+  if (room.code) online.code = room.code;
+  var prevStatus = online.status;
+  online.status = room.status || online.status;
+  // my role, if the server tells us
+  if (room.hostToken && room.hostToken === state.token) online.role = "host";
+  else if (room.guestToken && room.guestToken === state.token) online.role = "guest";
+  online.mySym = online.role === "guest" ? "O" : "X";
+  // opponent identity
+  var isHost = online.role !== "guest";
+  var oppName = isHost ? room.guestName : room.hostName;
+  if (oppName) {
+    online.opp = {
+      name: oppName,
+      photo: (isHost ? (room.guestAvatarUrl || room.guestPhotoUrl || room.guestPhoto) : (room.hostAvatarUrl || room.hostAvatarUrl || room.hostPhotoUrl || room.hostPhoto)) || null,
+      preset: (isHost ? room.guestAvatarPreset : room.hostAvatarPreset) || "moon",
+      sub: ""
+    };
+    var oppRating = isHost ? room.guestRating : room.hostRating;
+    if (typeof oppRating === "number") online.opp.sub = t("points") + ": " + oppRating;
+  }
+  // moves → board (rebuild when the count changes; a drop means rematch reset)
+  var moves = room.moves || [];
+  if (moves.length !== online.appliedMoves) {
+    if (moves.length < online.appliedMoves || online.appliedMoves < 0) {
+      game.stones.clear(); game.order = []; game.winner = null; game.winLine = null; game.last = null;
+      online.finishedHandled = false; online.rematchSent = false; online.lastDelta = null;
+    }
+    // rebuild any moves we have not applied yet (full rebuild is cheap and always consistent)
+    game.stones.clear(); game.order = [];
+    moves.forEach(function(m){
+      var sym = normSym(m.player) || m.sym || null;
+      if (!sym) sym = (game.order.length % 2 === 0) ? "X" : "O";
+      game.stones.set(key(m.x, m.y), sym);
+      game.order.push({ x: m.x, y: m.y, sym: sym });
+    });
+    var lastM = game.order[game.order.length - 1];
+    game.last = lastM ? { x: lastM.x, y: lastM.y } : null;
+    online.appliedMoves = moves.length;
+  }
+  game.turn = normSym(room.turn) || ((moves.length % 2 === 0) ? "X" : "O");
+  var win = normSym(room.winner);
+  if (win) {
+    game.winner = win;
+    if (room.winLine && room.winLine.length) {
+      game.winLine = room.winLine.map(function(c){ return Array.isArray(c) ? { x: c[0], y: c[1] } : { x: c.x, y: c.y }; });
+    } else if (game.last) {
+      game.winLine = checkWin(game.last.x, game.last.y, win);
+    }
+  } else if (online.status === "playing" || online.status === "waiting") {
+    game.winner = null; game.winLine = null;
+  }
+  // rematch flags
+  online.oppWantsRematch = isHost ? !!room.rematchGuest : !!room.rematchHost;
+  var myRematch = isHost ? !!room.rematchHost : !!room.rematchGuest;
+  if (myRematch) online.rematchSent = true;
+  if (online.status === "playing" && prevStatus === "waiting") toast(t("connected"));
+  if (online.status === "playing" && game.winner) online.status = "finished";
+  if ((online.status === "finished" || game.winner) && !online.finishedHandled) {
+    online.finishedHandled = true;
+    var before = state.rating;
+    setTimeout(function(){
+      api("getleaderboard", { playerToken: state.token, limit: 50 }).then(function(d){
+        var me = d.me || d.self || null;
+        if (me) {
+          if (typeof me.rating === "number") { state.rating = me.rating; online.lastDelta = state.rating - before; }
+          if (typeof me.wins === "number") state.wins = me.wins;
+          if (typeof me.losses === "number") state.losses = me.losses;
+          if (typeof me.rank === "number") state.rank = me.rank;
+          saveProfileLocal();
+        }
+        updatePlayers(); updateStatus();
+      }).catch(function(){});
+    }, 600);
+  }
+  draw(); updatePlayers(); updateStatus(); updateControls(); renderRoomStatus();
+}
+function renderRoomStatus(){
+  var el = $("roomStatusText");
+  if (!el || !online.code) return;
+  $("roomCodeBig").textContent = online.code;
+  if (online.status === "waiting") el.innerHTML = '<span class="spin"></span>' + escapeHtml(t("waitingOpp"));
+  else if (online.rematchSent && game.winner) el.textContent = t("rematchAsked");
+  else if (online.oppWantsRematch && game.winner) el.textContent = t("rematchOppAsked");
+  else if (game.winner) el.textContent = "";
+  else el.textContent = online.opp ? t("connected") : "";
+}
+function showLobby(inRoom){
+  $("lobbyHome").classList.toggle("hidden", inRoom);
+  $("lobbyRoom").classList.toggle("hidden", !inRoom);
+}
+function enterRoom(room, roleGuess){
+  var r = roomFromResponse(room);
+  if (!r || !r.code) { toast(t("serverOffShort")); return; }
+  online.code = r.code;
+  if (roleGuess) online.role = roleGuess;
+  else if (r.hostToken === state.token) online.role = "host";
+  else if (r.guestToken === state.token) online.role = "guest";
+  else online.role = (r.status === "playing") ? "guest" : "host";
+  online.mySym = online.role === "guest" ? "O" : "X";
+  online.appliedMoves = -1; online.finishedHandled = false; online.rematchSent = false; online.lastDelta = null;
+  resetGame();
+  showLobby(true);
+  applyRoom(r);
+  startPolling();
+}
+function exitRoomUI(){
+  stopPolling();
+  online.code = null; online.role = null; online.status = null; online.opp = null;
+  online.appliedMoves = -1; online.rematchSent = false; online.oppWantsRematch = false; online.lastDelta = null;
+  showLobby(false);
+  resetGame(); draw(); updatePlayers(); updateStatus(); updateControls();
+}
+function onlineTap(x, y){
+  if (!online.code || online.status !== "playing" || game.winner) return;
+  if (game.turn !== online.mySym) { toast(t("notYourTurn")); return; }
+  placeStone(x, y, online.mySym); // optimistic; the poll confirms
+  updatePlayers(); updateStatus(); updateControls();
+  api("makemove", { code: online.code, playerToken: state.token, x: x, y: y }).then(function(d){
+    var room = roomFromResponse(d);
+    if (room && room.moves) applyRoom(room);
+  }).catch(function(e){
+    if (e.code === "NOT_YOUR_TURN") toast(t("notYourTurn"));
+    else if (e.code === "CELL_TAKEN") toast(t("cellTaken"));
+    online.appliedMoves = -1; pollRoom();
+  });
+}
+function errToast(e, fallbackKey){
+  if (!e) { toast(t(fallbackKey)); return; }
+  if (e.code === "ROOM_NOT_FOUND") toast(t("roomNotFound"));
+  else if (e.code === "ROOM_FULL" || e.code === "ROOM_STARTED") toast(t("roomFull"));
+  else if (serverOnline === false) toast(t("serverOffShort"));
+  else toast(t(fallbackKey));
+}
+function setBusy(btn, busy){
+  if (!btn) return;
+  btn.disabled = busy;
+  online.busy = busy;
+}
+
+/* lobby buttons */
+$("btnCreateRoom").addEventListener("click", function(){
+  var btn = this; setBusy(btn, true);
+  api("createroom", profilePayload()).then(function(d){ setBusy(btn, false); enterRoom(d, "host"); })
+    .catch(function(e){ setBusy(btn, false); errToast(e, "serverOffShort"); });
+});
+$("btnFindMatch").addEventListener("click", function(){
+  var btn = this; setBusy(btn, true);
+  $("roomStatusText") && ($("roomStatusText").textContent = "");
+  api("findmatch", profilePayload()).then(function(d){ setBusy(btn, false); enterRoom(d, null); })
+    .catch(function(e){ setBusy(btn, false); errToast(e, "serverOffShort"); });
+});
+$("btnJoinRoom").addEventListener("click", function(){
+  var code = $("joinCode").value.trim().toUpperCase();
+  if (!code) { $("joinCode").focus(); return; }
+  var btn = this; setBusy(btn, true);
+  var p = profilePayload(); p.code = code;
+  api("joinroom", p).then(function(d){ setBusy(btn, false); enterRoom(d, "guest"); })
+    .catch(function(e){ setBusy(btn, false); errToast(e, "roomNotFound"); });
+});
+$("joinCode").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btnJoinRoom").click(); });
+$("btnShareCode").addEventListener("click", function(){
+  if (online.code) shareText(t("shareInvite")(online.code));
+});
+var leaveArmUntil = 0;
+$("btnLeaveRoom").addEventListener("click", function(){
+  var btn = this;
+  var midGame = online.code && online.status === "playing" && !game.winner;
+  if (midGame && Date.now() > leaveArmUntil) {
+    leaveArmUntil = Date.now() + 3500;
+    btn.textContent = t("leaveSure");
+    setTimeout(function(){ if (Date.now() > leaveArmUntil) btn.textContent = t("leave"); }, 3600);
+    return;
+  }
+  leaveArmUntil = 0; btn.textContent = t("leave");
+  var code = online.code;
+  exitRoomUI();
+  if (code) api("leaveroom", { code: code, playerToken: state.token }).catch(function(){});
+  if (midGame) toast(t("forfeitMsg"));
+});
+$("btnRematch").addEventListener("click", function(){
+  if (!online.code) return;
+  online.rematchSent = true; updateControls(); renderRoomStatus();
+  api("requestrematch", { code: online.code, playerToken: state.token }).then(function(d){
+    var room = roomFromResponse(d);
+    if (room) applyRoom(room);
+  }).catch(function(){ online.rematchSent = false; updateControls(); });
+});
+
+/* ================= mode switching ================= */
+function setMode(m){
+  if (state.mode === m) return;
+  if (state.mode === "online" && online.code) {
+    var code = online.code;
+    api("leaveroom", { code: code, playerToken: state.token }).catch(function(){});
+  }
+  if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+  state.mode = m;
+  document.querySelectorAll("#modeSeg button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-mode") === m); });
+  $("onlinePanel").classList.toggle("hidden", m !== "online");
+  $("btnNewGame").classList.toggle("hidden", m === "online");
+  if (m === "online") { exitRoomUI(); setServerAlert(); syncProfileToServer(); refreshMyStats(); }
+  else { stopPolling(); online.code = null; online.status = null; showLobby(false); resetGame(); }
+  draw(); updatePlayers(); updateStatus(); updateControls();
+}
+document.querySelectorAll("#modeSeg button").forEach(function(b){
+  b.addEventListener("click", function(){ setMode(b.getAttribute("data-mode")); });
+});
+
+/* ================= main controls ================= */
+$("btnNewGame").addEventListener("click", function(){
+  if (state.mode === "online") return;
+  if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+  resetGame(); draw(); updatePlayers(); updateStatus(); updateControls();
+});
+$("btnUndo").addEventListener("click", undoLocal);
+$("btnZoomIn").addEventListener("click", function(){ zoomBy(1.25); });
+$("btnZoomOut").addEventListener("click", function(){ zoomBy(0.8); });
+$("btnCenter").addEventListener("click", centerBoard);
+$("btnShareResult").addEventListener("click", function(){
+  var won = state.mode === "2p" ? true : (state.mode === "ai" ? game.winner === "X" : game.winner === mySymbol());
+  shareText(won ? t("shareWin")(state.rating) : t("shareLose")(state.rating));
+});
+
+/* ================= header & sheets wiring ================= */
+$("chipProfile").addEventListener("click", function(){
+  $("nameInput").value = state.name || "";
+  buildPresetGrid(); updatePlayers(); openSheet("sheetProfile");
+  refreshMyStats();
+});
+$("btnSettings").addEventListener("click", function(){
+  $("serverInput").value = state.apiBase;
+  buildColorSwatches(); buildThemeGrid();
+  openSheet("sheetSettings");
+});
+$("btnLeaderboard").addEventListener("click", function(){ openSheet("sheetLeaderboard"); renderLeaderboard(); });
+$("btnShareGame").addEventListener("click", function(){ shareText(t("shareGame")()); });
+function doShareRank(){
+  if (state.rank) shareText(t("shareRank")(state.rank, state.rating));
+  else shareText(t("shareGame")());
+}
+$("btnShareRank").addEventListener("click", doShareRank);
+$("btnShareRank2").addEventListener("click", doShareRank);
+$("btnSaveProfile").addEventListener("click", function(){
+  var v = $("nameInput").value.trim().slice(0, 24);
+  state.name = v; saveProfileLocal(); updatePlayers();
+  syncProfileToServer();
+  toast(t("savedMsg"));
+});
+$("nameInput").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btnSaveProfile").click(); });
+$("btnSaveServer").addEventListener("click", function(){
+  var v = $("serverInput").value.trim();
+  if (v) { state.apiBase = v.replace(/\/+$/, ""); savePrefs(); }
+  serverOnline = null; setServerAlert();
+  syncProfileToServer(); refreshMyStats();
+  toast(t("savedMsg"));
+});
+document.querySelectorAll("#langGrid button").forEach(function(b){
+  b.addEventListener("click", function(){ setLang(b.getAttribute("data-lang")); });
+});
+
+/* ================= init ================= */
+function init(){
+  resetGame();
+  $("serverInput").value = state.apiBase;
+  $("nameInput").value = state.name || "";
+  applyI18n();
+  fitCanvas();
+  updatePlayers(); updateStatus(); updateControls();
+  syncProfileToServer();
+  refreshMyStats();
+}
+window.addEventListener("resize", fitCanvas);
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+else init();
+</script>
+</body>
+</html>

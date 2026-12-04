@@ -1,0 +1,20 @@
+{
+  "name": "mopyon-android",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "sync": "npx cap sync android",
+    "open:android": "npx cap open android",
+    "build:apk": "echo 'Needs JDK 21 + Android SDK (see README.md blocker B3), then: cd android && ./gradlew assembleDebug'",
+    "build:aab": "echo 'Needs JDK 21 + Android SDK + signing keystore (see README.md B3/B4), then: cd android && ./gradlew bundleRelease'"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0"
+  }
+}

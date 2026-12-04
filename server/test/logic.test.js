@@ -1,0 +1,159 @@
+'use strict';
+
+/**
+ * Unit tests for the pure game logic (src/logic.js).
+ * No database needed:  node --test test/logic.test.js
+ */
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('../src/logic');
+
+// --- Elo -------------------------------------------------------------------
+
+test('Elo: two 1000-rated players exchange exactly +16 / -16 (spec)', () => {
+  const r = L.applyElo(1000, 1000);
+  assert.equal(r.winnerRating, 1016);
+  assert.equal(r.loserRating, 984);
+});
+
+test('Elo: upset win gains more than a favourite win', () => {
+  const upset = L.applyElo(1000, 1400); // 1000-rated beats 1400-rated
+  const favourite = L.applyElo(1400, 1000); // 1400-rated beats 1000-rated
+  assert.ok(upset.winnerRating - 1000 > favourite.winnerRating - 1400);
+  assert.equal(upset.winnerRating + upset.loserRating, 2400); // zero-sum (up to rounding)
+});
+
+test('Elo: K=32 bounds the swing', () => {
+  const r = L.applyElo(1000, 2000);
+  assert.ok(r.winnerRating - 1000 <= 32);
+  assert.ok(r.winnerRating - 1000 >= 1);
+});
+
+// --- Win detection ----------------------------------------------------------
+
+function movesFrom(cells, player = 'host') {
+  return cells.map(([x, y]) => ({ x, y, player }));
+}
+
+test('win: horizontal five', () => {
+  const moves = movesFrom([[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]);
+  const line = L.checkWin(moves, 4, 0, 'host');
+  assert.deepEqual(line, [
+    { x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }, { x: 4, y: 0 },
+  ]);
+});
+
+test('win: vertical five with negative coordinates (infinite board)', () => {
+  const moves = movesFrom([[-50, -100], [-50, -99], [-50, -98], [-50, -97], [-50, -96]]);
+  const line = L.checkWin(moves, -50, -96, 'host');
+  assert.equal(line.length, 5);
+  assert.deepEqual(line[0], { x: -50, y: -100 });
+});
+
+test('win: diagonal \\ five', () => {
+  const moves = movesFrom([[3, 3], [4, 4], [5, 5], [6, 6], [7, 7]]);
+  assert.equal(L.checkWin(moves, 5, 5, 'host').length, 5);
+});
+
+test('win: diagonal / five', () => {
+  const moves = movesFrom([[0, 4], [1, 3], [2, 2], [3, 1], [4, 0]]);
+  assert.equal(L.checkWin(moves, 2, 2, 'host').length, 5);
+});
+
+test('win: four in a row is not a win', () => {
+  const moves = movesFrom([[0, 0], [1, 0], [2, 0], [3, 0]]);
+  assert.equal(L.checkWin(moves, 3, 0, 'host'), null);
+});
+
+test('win: opponent stones do not count, and a gap breaks the run', () => {
+  const moves = [
+    { x: 0, y: 0, player: 'host' },
+    { x: 1, y: 0, player: 'guest' }, // blocks the line
+    { x: 2, y: 0, player: 'host' },
+    { x: 3, y: 0, player: 'host' },
+    { x: 4, y: 0, player: 'host' },
+    { x: 5, y: 0, player: 'host' },
+  ];
+  assert.equal(L.checkWin(moves, 5, 0, 'host'), null);
+});
+
+test('win: six in a row still returns exactly 5 cells including the last move', () => {
+  const moves = movesFrom([[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0]]);
+  const line = L.checkWin(moves, 5, 0, 'host');
+  assert.equal(line.length, 5);
+  assert.deepEqual(line[4], { x: 5, y: 0 });
+});
+
+test('win: win in the middle of a longer run includes the placed stone', () => {
+  const moves = movesFrom([[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0]]);
+  const line = L.checkWin(moves, 3, 0, 'host');
+  assert.equal(line.length, 5);
+  assert.ok(line.some((c) => c.x === 3 && c.y === 0));
+});
+
+// --- Room codes --------------------------------------------------------------
+
+test('room codes: 6 chars from the unambiguous alphabet, mostly unique', () => {
+  const seen = new Set();
+  for (let i = 0; i < 1000; i++) {
+    const code = L.generateRoomCode();
+    assert.equal(code.length, 6);
+    assert.match(code, /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
+    seen.add(code);
+  }
+  assert.ok(seen.size > 990, `expected ~1000 unique codes, got ${seen.size}`);
+});
+
+// --- Validation ---------------------------------------------------------------
+
+test('validation: playerToken length 8–80', () => {
+  assert.equal(L.validatePlayerToken('1234567'), 'playerToken must be 8–80 chars');
+  assert.equal(L.validatePlayerToken('12345678'), null);
+  assert.equal(L.validatePlayerToken('x'.repeat(80)), null);
+  assert.equal(L.validatePlayerToken('x'.repeat(81)), 'playerToken must be 8–80 chars');
+  assert.equal(L.validatePlayerToken(42), 'playerToken must be a string');
+});
+
+test('validation: name length 1–24', () => {
+  assert.equal(L.validateName(''), 'name must be 1–24 chars');
+  assert.equal(L.validateName('Ha'), null);
+  assert.equal(L.validateName('x'.repeat(25)), 'name must be 1–24 chars');
+});
+
+test('validation: coordinates are integers in -100000..100000', () => {
+  assert.equal(L.validateCoord(0, 'x'), null);
+  assert.equal(L.validateCoord(-100000, 'x'), null);
+  assert.equal(L.validateCoord(100000, 'x'), null);
+  assert.equal(L.validateCoord(100001, 'x'), 'x must be between -100000 and 100000');
+  assert.equal(L.validateCoord(-100001, 'x'), 'x must be between -100000 and 100000');
+  assert.equal(L.validateCoord(1.5, 'x'), 'x must be an integer');
+  assert.equal(L.validateCoord('3', 'x'), 'x must be an integer');
+});
+
+test('validation: room code 4–8 alphanumeric', () => {
+  assert.equal(L.validateRoomCode('ABC'), 'code must be 4–8 chars');
+  assert.equal(L.validateRoomCode('ABCD'), null);
+  assert.equal(L.validateRoomCode('ABCDEFGH'), null);
+  assert.equal(L.validateRoomCode('ABCDEFGHI'), 'code must be 4–8 chars');
+  assert.equal(L.validateRoomCode('AB CD'), 'code must be alphanumeric');
+});
+
+test('validation: avatar upload base64 100–400000 chars, mimeType <= 40', () => {
+  const ok = 'a'.repeat(200);
+  assert.equal(L.validateAvatarUpload(ok, 'image/jpeg'), null);
+  assert.equal(L.validateAvatarUpload('a'.repeat(99), 'image/jpeg'), 'dataBase64 must be 100–400000 chars');
+  assert.equal(L.validateAvatarUpload('a'.repeat(400001), 'image/jpeg'), 'dataBase64 must be 100–400000 chars');
+  assert.equal(L.validateAvatarUpload('!!!'.repeat(100), 'image/jpeg'), 'dataBase64 must be valid base64');
+  assert.equal(L.validateAvatarUpload(ok, 'x'.repeat(41)), 'mimeType must be 1–40 chars');
+  assert.equal(L.validateAvatarUpload(ok, ''), 'mimeType must be 1–40 chars');
+});
+
+test('validation: leaderboard limit 1–100', () => {
+  assert.equal(L.validateLimit(undefined), null);
+  assert.equal(L.validateLimit(50), null);
+  assert.equal(L.validateLimit(100), null);
+  assert.equal(L.validateLimit(101), 'limit must be between 1 and 100');
+  assert.equal(L.validateLimit(0), 'limit must be between 1 and 100');
+  assert.equal(L.validateLimit(2.5), 'limit must be an integer');
+});
