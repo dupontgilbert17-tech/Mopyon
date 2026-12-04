@@ -45,6 +45,20 @@ const app = express();
 app.set('trust proxy', true);
 app.use(express.json({ limit: '1mb' }));
 
+// CORS: the Android app runs in a WebView (origin https://localhost) and the
+// web client may be served from another origin, so the API must answer
+// cross-origin fetches. The client sends Content-Type: application/json,
+// which triggers a preflight OPTIONS request — answer it directly.
+// Without these headers the WebView blocks every API call (CORS), so the
+// app reports the server as unavailable even while it is up.
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Headers', 'Content-Type');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
