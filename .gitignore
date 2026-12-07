@@ -5,3 +5,7 @@ android/.gradle/
 android/local.properties
 *.log
 .env
+
+# release signing — NEVER commit these (the Play Store update key)
+mopyon-release.keystore
+android/keystore.properties
