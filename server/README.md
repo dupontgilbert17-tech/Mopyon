@@ -25,7 +25,7 @@ Errors are `{ "error": { "code", "message" } }` with an HTTP status.
 | `findmatch` | `playerToken`, `name` | Joins the oldest open waiting room, or creates one (`matched: true/false`) |
 | `getroomstate` | `code`, `playerToken` | Current room state for polling: moves, turn, winner, `winLine`, rematch flags |
 | `makemove` | `code`, `playerToken`, `x`, `y` | Places a stone (integers −100000…100000); checks five-in-a-row; out-of-turn and duplicate-cell moves are rejected with `NOT_YOUR_TURN` |
-| `requestrematch` | `code`, `playerToken` | Records a rematch vote; when both agree the board resets (same X/O seats) |
+| `requestrematch` | `code`, `playerToken` | Records a rematch vote; when both agree the board resets (same X/O seats, first move alternates host → guest → host) |
 | `offerdraw` | `code`, `playerToken` | Offers a draw during a game; if the opponent already offered, the game ends drawn |
 | `acceptdraw` | `code`, `playerToken` | Accepts the opponent's draw offer — game ends drawn (`winner: null`, `draw: true`); no Elo change |
 | `declinedraw` | `code`, `playerToken` | Clears a pending draw offer (idempotent); play continues |

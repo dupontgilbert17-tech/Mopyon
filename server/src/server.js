@@ -498,7 +498,9 @@ app.post(
 );
 
 // ---------------------------------------------------------------------------
-// 6. requestrematch — both agree => board resets, same X/O seats
+// 6. requestrematch — both agree => board resets, same X/O seats, and the
+//    first move alternates: the seat that did NOT open the last game opens
+//    the new one (host -> guest -> host ...), tracked by rooms.starter.
 // ---------------------------------------------------------------------------
 
 app.post(
@@ -534,14 +536,18 @@ app.post(
       const rematchGuest = room.rematch_guest || seat === 'guest';
 
       if (rematchHost && rematchGuest) {
-        // Both agreed: reset the board, host (X) moves first again.
-        // Ratings were already updated when the game finished — not again here.
+        // Both agreed: reset the board and alternate who moves first —
+        // the seat that did NOT open the last game opens this one.
+        // Seats stay fixed (host is X, guest is O); only the first move
+        // alternates. Ratings were already updated when the game finished
+        // — not again here.
+        const nextStarter = room.starter === 'host' ? 'guest' : 'host';
         await client.query(
-          `UPDATE rooms SET moves = '[]'::jsonb, turn = 'host', status = 'playing',
+          `UPDATE rooms SET moves = '[]'::jsonb, turn = $2, starter = $2, status = 'playing',
              winner = NULL, win_line = NULL, rematch_host = FALSE, rematch_guest = FALSE,
              draw_host = FALSE, draw_guest = FALSE, draw = FALSE,
              updated_at = now() WHERE code = $1`,
-          [code]
+          [code, nextStarter]
         );
       } else {
         await client.query(

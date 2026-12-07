@@ -54,7 +54,9 @@ and the winning line.
 ### 6. `requestrematch` — required: `code`, `playerToken`
 Records the calling player's rematch vote in a finished room. When **both**
 players agree, the board resets and a new game starts (players keep their
-X/O seats; ratings update per finished game, not per rematch).
+X/O seats, but the first move **alternates**: the seat that did not open
+the last game opens the new one — host, then guest, then host... — tracked
+by the room's `starter`; ratings update per finished game, not per rematch).
 
 ### 6b. Draw offers — `offerdraw` / `acceptdraw` / `declinedraw`
 All three take `code`, `playerToken`. Only during a game in progress
@@ -185,8 +187,10 @@ Postgres — not local disk on an ephemeral host.
 
 ## Rules the server must enforce
 
-- Turn order: host (X) moves first; strict alternation; reject out-of-turn
-  and duplicate-cell moves (the artifact rejects these with `NOT_YOUR_TURN`).
+- Turn order: host (X) moves first in a room's first game; after each agreed
+  rematch the opener alternates (guest, then host, ...); strict alternation
+  within a game; reject out-of-turn and duplicate-cell moves (the artifact
+  rejects these with `NOT_YOUR_TURN`).
 - Only the two room members may call room actions (check `playerToken`).
 - Room codes must be unique among active rooms; generate a short
   human-shareable code (4–8 chars, unambiguous characters).

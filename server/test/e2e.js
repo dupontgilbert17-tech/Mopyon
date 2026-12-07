@@ -122,7 +122,12 @@ async function main() {
   check('first rematch vote recorded', r.status === 200 && r.json.rematchHost === true && r.json.status === 'finished');
   r = await post('requestrematch', { code, playerToken: bob });
   check('second vote resets board, playing again', r.status === 200 && r.json.status === 'playing' && r.json.moves.length === 0);
-  check('rematch keeps host moving first', r.json.turn === 'host' && r.json.winner === null);
+  check('first rematch alternates: guest moves first', r.json.turn === 'guest' && r.json.winner === null);
+  // The guest (O) really opens the new game: the host may not move first.
+  r = await post('makemove', { code, playerToken: alice, x: 9, y: 9 });
+  check('after first rematch host moving first -> NOT_YOUR_TURN', r.status === 409 && r.json.error.code === 'NOT_YOUR_TURN');
+  r = await post('makemove', { code, playerToken: bob, x: 0, y: 0 });
+  check('after first rematch guest first move ok', r.status === 200 && r.json.moves.length === 1 && r.json.turn === 'host');
 
   // 6b. Draw offers — offer, decline, re-offer, accept => game ends drawn, no Elo change.
   r = await post('offerdraw', { code, playerToken: alice });
@@ -152,6 +157,7 @@ async function main() {
   check('rematch vote after draw recorded', r.status === 200 && r.json.status === 'finished');
   r = await post('requestrematch', { code, playerToken: bob });
   check('rematch after draw resets board', r.status === 200 && r.json.status === 'playing' && r.json.draw === false && r.json.moves.length === 0);
+  check('draw-then-rematch also alternates: second rematch flips back to host first', r.json.turn === 'host');
 
   // 7. leaveroom during the rematch game = forfeit (Bob leaves, Alice wins again).
   r = await post('makemove', { code, playerToken: alice, x: 5, y: 5 });

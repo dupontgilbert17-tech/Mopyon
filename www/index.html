@@ -218,6 +218,7 @@
       /* ---------- in-game chat (online rooms only) ---------- */
       .chat-fab { position: absolute; left: 10px; bottom: 10px; z-index: 3; height: 44px; min-height: 44px; padding: 0 15px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 800; font-size: .92rem; cursor: pointer; box-shadow: 0 3px 10px rgba(10, 25, 50, .18); }
       .chat-fab:active { transform: scale(.94); }
+      .chat-badge { position: absolute; top: -7px; right: -7px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: #dc2626; color: #fff; font-size: .78rem; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(10,25,50,.3); }
       .chat-list { max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 6px 2px; }
       .chat-row { display: flex; }
       .chat-row.mine { justify-content: flex-end; }
@@ -338,7 +339,7 @@
       <div class="board-wrap">
         <canvas id="board" role="button" aria-label="Tablo jwèt la"></canvas>
         <button type="button" class="board-toggle" id="btnToggleTop" aria-label="Kache opsyon yo"></button>
-        <button type="button" class="chat-fab hidden" id="btnChatFab">💬 Chat</button>
+        <button type="button" class="chat-fab hidden" id="btnChatFab">💬 Chat<span class="chat-badge hidden" id="chatBadge"></span></button>
         <div class="board-tools">
           <button type="button" id="btnZoomIn" aria-label="Zoom in">+</button>
           <button type="button" id="btnZoomOut" aria-label="Zoom out">−</button>
@@ -475,7 +476,7 @@ var I18N = {
   ht: {
     modeAI:"Kont Òdinatè", mode2P:"2 Jwè", modeOnline:"An Liy",
     you:"Ou", computer:"Òdinatè", player1:"Jwè 1", player2:"Jwè 2", opponent:"Advèsè", defaultName:"Jwè",
-    yourTurn:"Se tou pa w", oppTurn:"Se tou advèsè a", aiTurn:"Òdinatè a ap reflechi…", p1Turn:"Se tou Jwè 1", p2Turn:"Se tou Jwè 2",
+    yourTurn:"Se tou pa w", chooseMode:"Chwazi yon mòd pou kòmanse jwe", oppTurn:"Se tou advèsè a", aiTurn:"Òdinatè a ap reflechi…", p1Turn:"Se tou Jwè 1", p2Turn:"Se tou Jwè 2",
     youWin:"Ou genyen!", youLose:"Ou pèdi pati a", compWins:"Òdinatè a genyen!", p1Wins:"Jwè 1 genyen!", p2Wins:"Jwè 2 genyen!",
     newGame:"Nouvo Pati", undo:"Anile", leave:"Kite", leaveSure:"Kite vre? Ou ap pèdi pati a.", cancel:"Anile",
     createRoom:"Kreye yon Chanm", joinRoom:"Antre nan yon Chanm", findMatch:"Jwenn yon Advèsè",
@@ -483,6 +484,7 @@ var I18N = {
     waitingOpp:"N ap tann yon advèsè rantre…", searching:"N ap chèche yon advèsè…", connected:"Advèsè a konekte! Se pati a kòmanse.",
     rematch:"Rejwe", rematchAsked:"Ou mande rejwe — n ap tann advèsè a…", rematchOppAsked:"Advèsè a vle rejwe! Peze Rejwe.",
     serverOff:"Sèvè jwèt la pa reponn kounye a. Mòd an liy, klasman ak pwofil sou sèvè a pa disponib — men ou ka jwe kont òdinatè a oswa a 2 jwè.",
+    serverWaking:"Sèvè a ap reveye… tanpri tann yon ti moman.",
     serverOffShort:"Sèvè a pa disponib", roomNotFound:"Nou pa jwenn chanm sa a. Verifye kòd la.", roomFull:"Chanm sa a pa disponib ankò.",
     notYourTurn:"Se pa tou pa w", cellTaken:"Kazo sa a deja pran",
     profile:"Pwofil ou", settings:"Paramèt", leaderboard:"Klasman",
@@ -523,17 +525,17 @@ var I18N = {
     onlineIntro:"Jwe ak nenpòt moun ki konekte: kreye yon chanm epi pataje kòd la, antre ak kòd yon zanmi, oswa jwenn yon advèsè o aza.",
     pointsNote:"Genyen yon pati an liy fè w pran pwen; pèdi fè w pèdi pwen (sistèm Elo).",
     forfeitMsg:"Ou kite pati a — advèsè a genyen.", oppLeft:"Advèsè a kite pati a — ou genyen!",
-    shareInvite:function(code){return "Vini jwe Mòpyon avè m! Antre nan chanm mwen an ak kòd sa a: "+code;},
+    shareInvite:function(code){return "Vini jwe Mòpyon avè m! Antre nan chanm mwen an ak kòd sa a: "+code+". Si ou poko gen aplikasyon an, telechaje l isit la: https://muse.ai/files/1524096267443310/2220206302220327/f5955x8oweoeza9mezw1wbzm/app-debug.apk";},
     shareWin:function(r){return "Mwen fèk genyen yon pati Mòpyon! Kounye a mwen gen "+r+" pwen nan klasman an.";},
     shareLose:function(r){return "Mwen fèk jwe yon pati Mòpyon. Mwen gen "+r+" pwen nan klasman an — vini eseye bat mwen!";},
     shareRank:function(rank,r){return "Mwen nimewo "+rank+" nan klasman Mòpyon ak "+r+" pwen!";},
-    shareGame:function(){return "Vini jwe Mòpyon — premye moun ki aliyen 5 senbòl genyen!";},
+    shareGame:function(){return "Vini jwe Mòpyon — premye moun ki aliyen 5 senbòl genyen! Telechaje aplikasyon an isit la: https://muse.ai/files/1524096267443310/2220206302220327/f5955x8oweoeza9mezw1wbzm/app-debug.apk";},
     ratingDelta:function(d){return (d>0?"+":"")+d+" pwen";}
   },
   fr: {
     modeAI:"Contre l'ordinateur", mode2P:"2 Joueurs", modeOnline:"En ligne",
     you:"Vous", computer:"Ordinateur", player1:"Joueur 1", player2:"Joueur 2", opponent:"Adversaire", defaultName:"Joueur",
-    yourTurn:"À vous de jouer", oppTurn:"Au tour de l'adversaire", aiTurn:"L'ordinateur réfléchit…", p1Turn:"Au tour du Joueur 1", p2Turn:"Au tour du Joueur 2",
+    yourTurn:"À vous de jouer", chooseMode:"Choisissez un mode pour commencer à jouer", oppTurn:"Au tour de l'adversaire", aiTurn:"L'ordinateur réfléchit…", p1Turn:"Au tour du Joueur 1", p2Turn:"Au tour du Joueur 2",
     youWin:"Vous gagnez!", youLose:"Vous perdez la partie", compWins:"L'ordinateur gagne!", p1Wins:"Le Joueur 1 gagne!", p2Wins:"Le Joueur 2 gagne!",
     newGame:"Nouvelle partie", undo:"Annuler", leave:"Quitter", leaveSure:"Vraiment quitter? Vous perdrez cette partie.", cancel:"Annuler",
     createRoom:"Créer un salon", joinRoom:"Rejoindre un salon", findMatch:"Trouver un adversaire",
@@ -541,6 +543,7 @@ var I18N = {
     waitingOpp:"En attente d'un adversaire…", searching:"Recherche d'un adversaire…", connected:"Adversaire connecté! La partie commence.",
     rematch:"Revanche", rematchAsked:"Revanche demandée — en attente de l'adversaire…", rematchOppAsked:"Votre adversaire veut une revanche! Touchez Revanche.",
     serverOff:"Le serveur de jeu ne répond pas pour le moment. Le jeu en ligne, le classement et le profil serveur sont indisponibles — mais vous pouvez jouer contre l'ordinateur ou à 2 joueurs.",
+    serverWaking:"Le serveur se réveille… veuillez patienter un instant.",
     serverOffShort:"Serveur indisponible", roomNotFound:"Salon introuvable. Vérifiez le code.", roomFull:"Ce salon n'est plus disponible.",
     notYourTurn:"Ce n'est pas votre tour", cellTaken:"Cette case est déjà prise",
     profile:"Votre profil", settings:"Paramètres", leaderboard:"Classement",
@@ -581,17 +584,17 @@ var I18N = {
     onlineIntro:"Jouez avec n'importe qui en ligne: créez un salon et partagez le code, rejoignez avec le code d'un ami, ou trouvez un adversaire au hasard.",
     pointsNote:"Gagner une partie en ligne fait gagner des points; perdre en fait perdre (système Elo).",
     forfeitMsg:"Vous avez quitté la partie — votre adversaire gagne.", oppLeft:"Votre adversaire a quitté la partie — vous gagnez!",
-    shareInvite:function(code){return "Venez jouer à Mòpyon avec moi! Rejoignez mon salon avec ce code: "+code;},
+    shareInvite:function(code){return "Venez jouer à Mòpyon avec moi! Rejoignez mon salon avec ce code: "+code+". Si vous n'avez pas encore l'application, téléchargez-la ici : https://muse.ai/files/1524096267443310/2220206302220327/f5955x8oweoeza9mezw1wbzm/app-debug.apk";},
     shareWin:function(r){return "Je viens de gagner une partie de Mòpyon! J'ai maintenant "+r+" points au classement.";},
     shareLose:function(r){return "Je viens de jouer une partie de Mòpyon. J'ai "+r+" points au classement — venez essayer de me battre!";},
     shareRank:function(rank,r){return "Je suis numéro "+rank+" au classement Mòpyon avec "+r+" points!";},
-    shareGame:function(){return "Venez jouer à Mòpyon — le premier qui aligne 5 symboles gagne!";},
+    shareGame:function(){return "Venez jouer à Mòpyon — le premier qui aligne 5 symboles gagne ! Téléchargez l'application ici : https://muse.ai/files/1524096267443310/2220206302220327/f5955x8oweoeza9mezw1wbzm/app-debug.apk";},
     ratingDelta:function(d){return (d>0?"+":"")+d+" points";}
   },
   en: {
     modeAI:"Vs Computer", mode2P:"2 Players", modeOnline:"Online",
     you:"You", computer:"Computer", player1:"Player 1", player2:"Player 2", opponent:"Opponent", defaultName:"Player",
-    yourTurn:"Your turn", oppTurn:"Opponent's turn", aiTurn:"Computer is thinking…", p1Turn:"Player 1's turn", p2Turn:"Player 2's turn",
+    yourTurn:"Your turn", chooseMode:"Choose a mode to start playing", oppTurn:"Opponent's turn", aiTurn:"Computer is thinking…", p1Turn:"Player 1's turn", p2Turn:"Player 2's turn",
     youWin:"You win!", youLose:"You lose this game", compWins:"Computer wins!", p1Wins:"Player 1 wins!", p2Wins:"Player 2 wins!",
     newGame:"New Game", undo:"Undo", leave:"Leave", leaveSure:"Leave for real? You will lose this game.", cancel:"Cancel",
     createRoom:"Create a Room", joinRoom:"Join a Room", findMatch:"Find an Opponent",
@@ -599,6 +602,7 @@ var I18N = {
     waitingOpp:"Waiting for an opponent to join…", searching:"Looking for an opponent…", connected:"Opponent connected! The game begins.",
     rematch:"Rematch", rematchAsked:"Rematch requested — waiting for your opponent…", rematchOppAsked:"Your opponent wants a rematch! Tap Rematch.",
     serverOff:"The game server isn't responding right now. Online play, the leaderboard and server profiles are unavailable — but you can still play vs the computer or with 2 players.",
+    serverWaking:"The server is waking up… please wait a moment.",
     serverOffShort:"Server unavailable", roomNotFound:"Room not found. Check the code.", roomFull:"That room is no longer available.",
     notYourTurn:"It's not your turn", cellTaken:"That cell is already taken",
     profile:"Your Profile", settings:"Settings", leaderboard:"Leaderboard",
@@ -639,17 +643,17 @@ var I18N = {
     onlineIntro:"Play with anyone online: create a room and share the code, join with a friend's code, or get a random opponent.",
     pointsNote:"Winning an online game earns points; losing costs points (Elo system).",
     forfeitMsg:"You left the game — your opponent wins.", oppLeft:"Your opponent left the game — you win!",
-    shareInvite:function(code){return "Come play Mòpyon with me! Join my room with this code: "+code;},
+    shareInvite:function(code){return "Come play Mòpyon with me! Join my room with this code: "+code+". If you don't have the app yet, download it here: https://muse.ai/files/1524096267443310/2220206302220327/f5955x8oweoeza9mezw1wbzm/app-debug.apk";},
     shareWin:function(r){return "I just won a game of Mòpyon! I now have "+r+" points on the leaderboard.";},
     shareLose:function(r){return "I just played a game of Mòpyon. I have "+r+" points on the leaderboard — come try to beat me!";},
     shareRank:function(rank,r){return "I'm #"+rank+" on the Mòpyon leaderboard with "+r+" points!";},
-    shareGame:function(){return "Come play Mòpyon — first to line up 5 symbols wins!";},
+    shareGame:function(){return "Come play Mòpyon — first to line up 5 symbols wins! Download the app here: https://muse.ai/files/1524096267443310/2220206302220327/f5955x8oweoeza9mezw1wbzm/app-debug.apk";},
     ratingDelta:function(d){return (d>0?"+":"")+d+" points";}
   },
   es: {
     modeAI:"Contra la computadora", mode2P:"2 Jugadores", modeOnline:"En línea",
     you:"Tú", computer:"Computadora", player1:"Jugador 1", player2:"Jugador 2", opponent:"Rival", defaultName:"Jugador",
-    yourTurn:"Es tu turno", oppTurn:"Turno del rival", aiTurn:"La computadora está pensando…", p1Turn:"Turno del Jugador 1", p2Turn:"Turno del Jugador 2",
+    yourTurn:"Es tu turno", chooseMode:"Elige un modo para empezar a jugar", oppTurn:"Turno del rival", aiTurn:"La computadora está pensando…", p1Turn:"Turno del Jugador 1", p2Turn:"Turno del Jugador 2",
     youWin:"¡Ganaste!", youLose:"Perdiste esta partida", compWins:"¡Gana la computadora!", p1Wins:"¡Gana el Jugador 1!", p2Wins:"¡Gana el Jugador 2!",
     newGame:"Nueva partida", undo:"Deshacer", leave:"Salir", leaveSure:"¿Salir de verdad? Perderás esta partida.", cancel:"Cancelar",
     createRoom:"Crear una sala", joinRoom:"Unirse a una sala", findMatch:"Buscar un rival",
@@ -657,6 +661,7 @@ var I18N = {
     waitingOpp:"Esperando a que un rival se una…", searching:"Buscando un rival…", connected:"¡Rival conectado! La partida comienza.",
     rematch:"Revancha", rematchAsked:"Revancha pedida — esperando a tu rival…", rematchOppAsked:"¡Tu rival quiere revancha! Toca Revancha.",
     serverOff:"El servidor del juego no responde ahora. El juego en línea, la clasificación y los perfiles del servidor no están disponibles — pero puedes jugar contra la computadora o con 2 jugadores.",
+    serverWaking:"El servidor se está despertando… espera un momento.",
     serverOffShort:"Servidor no disponible", roomNotFound:"Sala no encontrada. Revisa el código.", roomFull:"Esa sala ya no está disponible.",
     notYourTurn:"No es tu turno", cellTaken:"Esa casilla ya está ocupada",
     profile:"Tu perfil", settings:"Ajustes", leaderboard:"Clasificación",
@@ -697,11 +702,11 @@ var I18N = {
     onlineIntro:"Juega con cualquiera en línea: crea una sala y comparte el código, únete con el código de un amigo, o consigue un rival al azar.",
     pointsNote:"Ganar una partida en línea suma puntos; perder resta puntos (sistema Elo).",
     forfeitMsg:"Saliste de la partida — tu rival gana.", oppLeft:"Tu rival salió de la partida — ¡ganas tú!",
-    shareInvite:function(code){return "¡Ven a jugar Mòpyon conmigo! Únete a mi sala con este código: "+code;},
+    shareInvite:function(code){return "¡Ven a jugar Mòpyon conmigo! Únete a mi sala con este código: "+code+". Si aún no tienes la aplicación, descárgala aquí: https://muse.ai/files/1524096267443310/2220206302220327/f5955x8oweoeza9mezw1wbzm/app-debug.apk";},
     shareWin:function(r){return "¡Acabo de ganar una partida de Mòpyon! Ahora tengo "+r+" puntos en la clasificación.";},
     shareLose:function(r){return "Acabo de jugar una partida de Mòpyon. Tengo "+r+" puntos en la clasificación — ¡ven a intentar ganarme!";},
     shareRank:function(rank,r){return "Soy el número "+rank+" en la clasificación de Mòpyon con "+r+" puntos.";},
-    shareGame:function(){return "Ven a jugar Mòpyon — ¡el primero que alinee 5 símbolos gana!";},
+    shareGame:function(){return "Ven a jugar Mòpyon — ¡el primero que alinee 5 símbolos gana! Descarga la aplicación aquí: https://muse.ai/files/1524096267443310/2220206302220327/f5955x8oweoeza9mezw1wbzm/app-debug.apk";},
     ratingDelta:function(d){return (d>0?"+":"")+d+" puntos";}
   }
 };
@@ -795,33 +800,43 @@ function setAvatar(el, photo, preset){ if (el) el.innerHTML = avatarHTML(photo, 
 
 /* ================= server API ================= */
 var serverOnline = null; // null = unknown
+var serverWaking = false; // true while retrying a sleeping server
 function setServerAlert(){
   var a = document.getElementById("serverAlert");
   if (state.mode === "online" && serverOnline === false) {
-    a.textContent = t("serverOff"); a.classList.remove("hidden");
+    a.textContent = t(serverWaking ? "serverWaking" : "serverOff"); a.classList.remove("hidden");
   } else a.classList.add("hidden");
 }
 function api(action, payload, timeoutMs){
   var base = (state.apiBase || DEFAULT_API).replace(/\/+$/, "");
-  var ctrl = ("AbortController" in window) ? new AbortController() : null;
-  var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, timeoutMs || 15000);
-  var opts = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}) };
-  if (ctrl) opts.signal = ctrl.signal;
-  return fetch(base + "/api/" + action, opts).then(function(res){
-    clearTimeout(timer);
-    return res.text().then(function(txt){
-      var data = {};
-      try { data = txt ? JSON.parse(txt) : {}; } catch(e){}
-      if (!res.ok) { var err = new Error(data.error || ("HTTP " + res.status)); err.code = data.error || ("HTTP_" + res.status); throw err; }
-      serverOnline = true; setServerAlert();
-      return data;
+  var attempts = 0;
+  function attempt(){
+    attempts++;
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, timeoutMs || 90000);
+    var opts = { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}) };
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(base + "/api/" + action, opts).then(function(res){
+      clearTimeout(timer);
+      return res.text().then(function(txt){
+        var data = {};
+        try { data = txt ? JSON.parse(txt) : {}; } catch(e){}
+        if (!res.ok) { var err = new Error(data.error || ("HTTP " + res.status)); err.code = data.error || ("HTTP_" + res.status); throw err; }
+        serverOnline = true; serverWaking = false; setServerAlert();
+        return data;
+      });
+    }).catch(function(e){
+      clearTimeout(timer);
+      if (e && (e.code === "NOT_YOUR_TURN" || e.code === "CELL_TAKEN" || e.code === "ROOM_NOT_FOUND" || e.code === "ROOM_FULL" || e.code === "ROOM_STARTED" || e.code === "HINTS_EXHAUSTED")) { serverOnline = true; serverWaking = false; setServerAlert(); throw e; }
+      if (attempts < 3 && !timeoutMs) {
+        serverWaking = true; serverOnline = false; setServerAlert();
+        return new Promise(function(resolve){ setTimeout(resolve, 3000); }).then(attempt);
+      }
+      serverOnline = false; serverWaking = false; setServerAlert();
+      throw e;
     });
-  }).catch(function(e){
-    clearTimeout(timer);
-    if (e && (e.code === "NOT_YOUR_TURN" || e.code === "CELL_TAKEN" || e.code === "ROOM_NOT_FOUND" || e.code === "ROOM_FULL" || e.code === "ROOM_STARTED" || e.code === "HINTS_EXHAUSTED")) { serverOnline = true; setServerAlert(); throw e; }
-    serverOnline = false; setServerAlert();
-    throw e;
-  });
+  }
+  return attempt();
 }
 function profilePayload(){
   var p = { playerToken: state.token, name: myName() };
@@ -856,10 +871,18 @@ var WIN_LINE_COLOR = "#2563eb";
 var game = {
   stones: new Map(), order: [], turn: "X", winner: null, winLine: null, last: null, started: false, draw: false, timeoutWin: false
 };
+// Local 2-player: the opening player alternates each new game (P1/X opens
+// game 1, P2/O game 2, ...) so neither side keeps the first-move advantage.
+// twoPStarter is the opener of the current 2P game; twoPNextStarter the
+// opener of the next one. Vs-computer always opens with the human (X);
+// online follows the server's turn, so neither variable is used there.
+var twoPStarter = "X", twoPNextStarter = "X";
 var pending = null; // cell previewed by the first tap, waiting for the confirming second tap
 function key(x,y){ return x + "," + y; }
 function resetGame(){
-  game.stones.clear(); game.order = []; game.turn = "X"; game.winner = null; game.winLine = null; game.last = null; game.started = true; game.draw = false; game.timeoutWin = false;
+  game.stones.clear(); game.order = []; game.winner = null; game.winLine = null; game.last = null; game.started = true; game.draw = false; game.timeoutWin = false;
+  if (state.mode === "2p") { game.turn = twoPNextStarter; twoPStarter = twoPNextStarter; twoPNextStarter = (twoPNextStarter === "X") ? "O" : "X"; }
+  else game.turn = "X"; // vs-computer: the human (X) opens; online: applyRoom overrides this with the server's turn
   endSoundDone = false; // a new game may sound its own ending even if the last one was muted
   pending = null;
   cam.x = 0; cam.y = 0;
@@ -1180,9 +1203,10 @@ function maybeAiMove(){
 /* ================= local play flow ================= */
 function mySymbol(){
   if (state.mode === "online") return online.mySym || "X";
-  return "X"; // offline: the person at this device starts as X (2P shares the device)
+  return "X"; // offline: the human (vs-computer) is X; in local 2P the opener alternates — see resetGame
 }
 function handleTap(px, py){
+  if (!game.started) return;
   if (game.winner || game.draw) return;
   if (drawOfferLocal) return; // a draw offer is waiting for the other player's answer
   var c = screenToCell(px, py);
@@ -1224,7 +1248,7 @@ function undoLocal(){
   var lastM = game.order[game.order.length - 1];
   game.last = lastM ? { x: lastM.x, y: lastM.y } : null;
   game.winner = null; game.winLine = null; game.draw = false; game.timeoutWin = false; drawOfferLocal = null;
-  game.turn = lastM ? (lastM.sym === "X" ? "O" : "X") : "X";
+  game.turn = lastM ? (lastM.sym === "X" ? "O" : "X") : (state.mode === "2p" ? twoPStarter : "X");
   if (state.mode === "ai" && game.turn === "O" && game.order.length) { game.turn = "X"; var m2 = game.order.pop(); game.stones.delete(key(m2.x, m2.y)); var l2 = game.order[game.order.length-1]; game.last = l2 ? {x:l2.x,y:l2.y} : null; }
   draw(); updatePlayers(); updateStatus(); updateControls();
 }
@@ -1309,6 +1333,7 @@ function statusText(){
     if (state.mode === "2p") return { txt: game.winner === "X" ? t("p1Wins") : t("p2Wins"), cls: "win" };
     return game.winner === mySymbol() ? { txt: t("youWin"), cls: "win" } : { txt: t("youLose"), cls: "lose" };
   }
+  if (!game.started) return { txt: t("chooseMode"), cls: "" };
   if (state.mode === "ai") return { txt: game.turn === "X" ? t("yourTurn") + " (X)" : t("aiTurn"), cls: "" };
   if (state.mode === "2p") return { txt: game.turn === "X" ? t("p1Turn") + " (X)" : t("p2Turn") + " (O)", cls: "" };
   if (!online.code) return { txt: "", cls: "" };
@@ -1509,6 +1534,14 @@ function playDrawSound(){
   playTone(440, t0, 0.18, "sine", 0.14);
   playTone(440, t0 + 0.24, 0.28, "sine", 0.14);
 }
+function playChatSound(){
+  // soft two-note ding when a chat message arrives — respects the mute toggle
+  if (!soundEnabled()) return;
+  var ac = ensureAudio(); if (!ac) return;
+  var t0 = ac.currentTime + 0.02;
+  playTone(880, t0, 0.12, "sine", 0.12);
+  playTone(1174.66, t0 + 0.12, 0.16, "sine", 0.12);
+}
 function updateSoundToggle(){
   var b = $("btnSoundToggle"); if (!b) return;
   b.textContent = state.soundOn !== false ? t("soundOn") : t("soundOff");
@@ -1531,7 +1564,7 @@ function handleEndSound(){
 
 /* ================= move timer ================= */
 /* each player gets TURN_SECONDS per move; when the clock hits zero, the player to move loses */
-var TURN_SECONDS = 30;
+var TURN_SECONDS = 60;
 var turnTimer = { key: "", deadline: 0, expired: false, pausedLeft: null };
 function timerKey(){
   return state.mode + "|" + (online.code || "") + "|" + game.turn + "|" + game.order.length;
@@ -1955,7 +1988,7 @@ var online = {
   pollTimer: null, rematchSent: false, oppWantsRematch: false,
   lastDelta: null, finishedHandled: false, appliedMoves: -1, busy: false,
   drawOfferMine: false, drawOfferOpp: false,
-  chat: [], chatSig: ""
+  chat: [], chatSig: "", chatUnread: 0
 };
 function normSym(v){
   if (v === "host") return "X";
@@ -2110,7 +2143,7 @@ function enterRoom(room, roleGuess){
   online.mySym = online.role === "guest" ? "O" : "X";
   online.appliedMoves = -1; online.finishedHandled = false; online.rematchSent = false; online.lastDelta = null;
   online.drawOfferMine = false; online.drawOfferOpp = false;
-  online.chat = []; online.chatSig = ""; renderChat(true);
+  online.chat = []; online.chatSig = ""; online.chatUnread = 0; updateChatBadge(); renderChat(true);
   resetGame();
   showLobby(true);
   applyRoom(r);
@@ -2121,7 +2154,7 @@ function exitRoomUI(){
   online.code = null; online.role = null; online.status = null; online.opp = null;
   online.appliedMoves = -1; online.rematchSent = false; online.oppWantsRematch = false; online.lastDelta = null;
   online.drawOfferMine = false; online.drawOfferOpp = false;
-  online.chat = []; online.chatSig = ""; renderChat(true);
+  online.chat = []; online.chatSig = ""; online.chatUnread = 0; updateChatBadge(); renderChat(true);
   showLobby(false);
   resetGame(); draw(); updatePlayers(); updateStatus(); updateControls();
 }
@@ -2203,10 +2236,17 @@ $("btnRematch").addEventListener("click", function(){
 
 /* ================= in-room chat ================= */
 /* chat exists only inside an online room: the buttons stay hidden everywhere else */
+function updateChatBadge(){
+  var b = $("chatBadge"); if (!b) return;
+  var n = online.chatUnread || 0;
+  b.textContent = n > 9 ? "9+" : String(n);
+  b.classList.toggle("hidden", n <= 0);
+}
 function updateChatUI(){
   var fab = $("btnChatFab"); if (!fab) return;
   var inRoom = state.mode === "online" && !!online.code;
   fab.classList.toggle("hidden", !inRoom);
+  updateChatBadge();
   var inp = $("chatInput");
   if (inp) inp.placeholder = t("chatPlaceholder");
   var title = $("chatTitle");
@@ -2218,7 +2258,18 @@ function renderChat(force){
   var last = chat.length ? chat[chat.length - 1] : null;
   var sig = chat.length + "|" + (last ? ((last.createdAt || "") + "|" + (last.text || "")) : "");
   if (!force && sig === online.chatSig) return;
+  var isNew = sig !== online.chatSig;
   online.chatSig = sig;
+  // a new message from the opponent while the chat is closed: badge + preview + soft sound
+  if (isNew && !force && last && last.seat && online.role && last.seat !== online.role) {
+    var sheetOpen = $("sheetChat") && $("sheetChat").classList.contains("open");
+    if (!sheetOpen) {
+      online.chatUnread = (online.chatUnread || 0) + 1;
+      updateChatBadge();
+      toast("\uD83D\uDCAC " + (last.name || t("opponent")) + ": " + (last.text || "").slice(0, 80));
+      playChatSound();
+    }
+  }
   list.innerHTML = "";
   if (!chat.length) {
     var empty = document.createElement("div");
@@ -2247,6 +2298,7 @@ function renderChat(force){
 }
 function openChat(){
   if (state.mode !== "online" || !online.code) return;
+  online.chatUnread = 0; updateChatBadge();
   var err = $("chatError"); if (err) err.classList.add("hidden");
   renderChat(true);
   openSheet("sheetChat");
@@ -2274,7 +2326,7 @@ $("chatInput").addEventListener("keydown", function(e){ if (e.key === "Enter") s
 
 /* ================= mode switching ================= */
 function setMode(m){
-  if (state.mode === m) return;
+  if (state.mode === m && game.started) return;
   if (state.mode === "online" && online.code) {
     var code = online.code;
     api("leaveroom", { code: code, playerToken: state.token }).catch(function(){});
@@ -2353,6 +2405,7 @@ document.querySelectorAll("#langGrid button").forEach(function(b){
 /* ================= init ================= */
 function init(){
   resetGame();
+  game.started = false; // do not auto-start a game on launch; the player picks a mode first
   $("mainWrap").classList.toggle("options-hidden", state.hideTop);
   $("serverInput").value = state.apiBase;
   $("nameInput").value = state.name || "";
@@ -2363,6 +2416,11 @@ function init(){
   refreshMyStats();
 }
 window.addEventListener("resize", fitCanvas);
+// the board box can also change size without a window resize (timer bar, draw banner,
+// server alert, online panel appearing/disappearing) — refit whenever the canvas box changes
+if ("ResizeObserver" in window) {
+  new ResizeObserver(function(){ fitCanvas(); }).observe(canvas);
+}
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
 else init();
 </script>

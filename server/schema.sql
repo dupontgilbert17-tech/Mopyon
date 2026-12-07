@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS rooms (
   guest_avatar_blob_key TEXT,
   moves         JSONB NOT NULL DEFAULT '[]'::jsonb,
   turn          TEXT NOT NULL DEFAULT 'host' CHECK (turn IN ('host', 'guest')),
+  starter       TEXT NOT NULL DEFAULT 'host' CHECK (starter IN ('host', 'guest')),
   status        TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'playing', 'finished')),
   winner        TEXT CHECK (winner IS NULL OR winner IN ('host', 'guest')),
   win_line      JSONB,
@@ -56,6 +57,13 @@ CREATE TABLE IF NOT EXISTS rooms (
 ALTER TABLE rooms ADD COLUMN IF NOT EXISTS draw_host  BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE rooms ADD COLUMN IF NOT EXISTS draw_guest BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE rooms ADD COLUMN IF NOT EXISTS draw       BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Alternating first player (Dec 6, 2026): starter records who opened the
+-- last game in the room. On an agreed rematch it flips (host -> guest ->
+-- host ...), so the two players take turns moving first instead of the
+-- host (X) always opening every game. Seats never change — only the
+-- first move alternates.
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS starter TEXT NOT NULL DEFAULT 'host';
 
 -- Premium / hints columns for databases created before the Premium pack
 -- (Dec 4, 2026). premium: $1 one-time "Mòpyon Premium" unlock (no ads +
