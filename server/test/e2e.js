@@ -348,6 +348,118 @@ async function main() {
   r = await post('setpremiumtest', { playerToken: 'short' });
   check('setpremiumtest short token -> 400', r.status === 400 && r.json.error.code === 'VALIDATION_ERROR');
 
+  // 13. Spectators (Dec 8, 2026) — public by default, private by choice.
+  const specHost = token();
+  const specGuest = token();
+  const specWatcher = token();
+  r = await post('createroom', { playerToken: specHost, name: 'Carol' });
+  check('spectator: public createroom isPrivate false', r.status === 201 && r.json.isPrivate === false && r.json.spectatorCount === 0, JSON.stringify(r.json));
+  const pubCode = r.json.code;
+  r = await post('listlive', { playerToken: specGuest });
+  check('spectator: waiting room not in live list', r.status === 200 && !r.json.rooms.some((x) => x.code === pubCode), JSON.stringify(r.json));
+  r = await post('joinroom', { playerToken: specGuest, name: 'Dave', code: pubCode });
+  check('spectator: joinroom starts the game', r.status === 200 && r.json.status === 'playing');
+  r = await post('listlive', { playerToken: specWatcher });
+  check('spectator: public playing room listed with names', r.status === 200 && r.json.rooms.some((x) => x.code === pubCode && x.host.name === 'Carol' && x.guest.name === 'Dave'), JSON.stringify(r.json));
+  r = await post('watchroom', { code: pubCode, playerToken: specWatcher });
+  check('spectator: watchroom returns the room state', r.status === 200 && r.json.watching === true && r.json.moves.length === 0, JSON.stringify(r.json));
+  r = await post('makemove', { code: pubCode, playerToken: specHost, x: 0, y: 0 });
+  check('spectator: host moves', r.status === 200);
+  r = await post('watchroom', { code: pubCode, playerToken: specWatcher });
+  check('spectator: sees the move live', r.status === 200 && r.json.moves.length === 1 && r.json.moves[0].x === 0, JSON.stringify(r.json));
+  r = await post('getroomstate', { code: pubCode, playerToken: specHost });
+  check('spectator: players see spectatorCount 1', r.status === 200 && r.json.spectatorCount === 1, JSON.stringify(r.json));
+  r = await post('makemove', { code: pubCode, playerToken: specWatcher, x: 5, y: 5 });
+  check('spectator: move attempt rejected (403 NOT_IN_ROOM)', r.status === 403 && r.json.error.code === 'NOT_IN_ROOM', JSON.stringify(r.json));
+  r = await post('sendchat', { code: pubCode, playerToken: specWatcher, text: 'hi' });
+  check('spectator: chat attempt rejected (403)', r.status === 403, JSON.stringify(r.json));
+  r = await post('createroom', { playerToken: specWatcher, name: 'Eve', isPrivate: true });
+  check('spectator: private createroom isPrivate true', r.status === 201 && r.json.isPrivate === true, JSON.stringify(r.json));
+  const privCode = r.json.code;
+  r = await post('findmatch', { playerToken: token(), name: 'Frank' });
+  check('spectator: findmatch never matches a private room', r.status === 200 && r.json.code !== privCode, JSON.stringify(r.json));
+  r = await post('listlive', { playerToken: specHost });
+  check('spectator: private room not in live list', r.status === 200 && !r.json.rooms.some((x) => x.code === privCode), JSON.stringify(r.json));
+  r = await post('watchroom', { code: privCode, playerToken: specHost });
+  check('spectator: private room watchable by code', r.status === 200 && r.json.watching === true && r.json.isPrivate === true, JSON.stringify(r.json));
+  r = await post('watchroom', { code: 'ZZZZ99', playerToken: specHost });
+  check('spectator: watchroom unknown code -> 404', r.status === 404, JSON.stringify(r.json));
+
+  // 14. Online players + challenges (Dec 8, 2026).
+  const chalA = token();
+  const chalB = token();
+  r = await post('listonline', { playerToken: chalA, name: 'Grace' });
+  check('challenge: listonline assigns a publicId', r.status === 200 && typeof r.json.publicId === 'string' && r.json.publicId.length >= 8, JSON.stringify(r.json));
+  const chalAPub = r.json.publicId;
+  r = await post('listonline', { playerToken: chalB, name: 'Heidi' });
+  const chalBPub = r.json.publicId;
+  check('challenge: publicIds differ', chalAPub !== chalBPub);
+  r = await post('listonline', { playerToken: chalA, name: 'Grace' });
+  check('challenge: online list shows the other player', r.status === 200 && r.json.online.some((p) => p.publicId === chalBPub && p.name === 'Heidi' && p.inGame === false), JSON.stringify(r.json));
+  check('challenge: online list never exposes tokens', !JSON.stringify(r.json).includes(chalB) && !JSON.stringify(r.json).includes(chalA), JSON.stringify(r.json));
+  r = await post('sendchallenge', { playerToken: chalA, targetPublicId: chalBPub });
+  check('challenge: sendchallenge 201 pending', r.status === 201 && r.json.status === 'pending' && r.json.challengeId && r.json.toName === 'Heidi', JSON.stringify(r.json));
+  const chId = r.json.challengeId;
+  r = await post('sendchallenge', { playerToken: chalA, targetPublicId: chalBPub });
+  check('challenge: duplicate pending -> 409 CHALLENGE_EXISTS', r.status === 409 && r.json.error.code === 'CHALLENGE_EXISTS', JSON.stringify(r.json));
+  r = await post('listonline', { playerToken: chalB, name: 'Heidi' });
+  check('challenge: target sees the incoming request', r.status === 200 && r.json.incoming && r.json.incoming.challengeId === chId && r.json.incoming.fromName === 'Grace', JSON.stringify(r.json));
+  r = await post('acceptchallenge', { playerToken: chalA, challengeId: chId });
+  check('challenge: accept by non-target -> 403', r.status === 403 && r.json.error.code === 'NOT_YOUR_CHALLENGE', JSON.stringify(r.json));
+  r = await post('acceptchallenge', { playerToken: chalB, challengeId: chId });
+  check('challenge: accept creates a playing room (challenger X, accepter O)', r.status === 200 && r.json.status === 'playing' && r.json.host.name === 'Grace' && r.json.guest.name === 'Heidi', JSON.stringify(r.json));
+  const chRoom = r.json.code;
+  r = await post('listonline', { playerToken: chalA, name: 'Grace' });
+  check('challenge: challenger learns accept + room code on next poll', r.status === 200 && r.json.outgoing.some((c) => c.challengeId === chId && c.status === 'accepted' && c.roomCode === chRoom), JSON.stringify(r.json));
+  const chalC = token();
+  const chalD = token();
+  r = await post('listonline', { playerToken: chalC, name: 'Ivan' });
+  const chalCPub = r.json.publicId;
+  r = await post('listonline', { playerToken: chalD, name: 'Judy' });
+  const chalDPub = r.json.publicId;
+  r = await post('sendchallenge', { playerToken: chalC, targetPublicId: chalDPub });
+  const ch2 = r.json.challengeId;
+  check('challenge: second request 201', r.status === 201 && r.json.status === 'pending', JSON.stringify(r.json));
+  r = await post('declinechallenge', { playerToken: chalD, challengeId: ch2 });
+  check('challenge: decline ok', r.status === 200 && r.json.status === 'declined', JSON.stringify(r.json));
+  r = await post('listonline', { playerToken: chalC, name: 'Ivan' });
+  check('challenge: challenger learns decline on next poll', r.status === 200 && r.json.outgoing.some((c) => c.challengeId === ch2 && c.status === 'declined'), JSON.stringify(r.json));
+  r = await post('sendchallenge', { playerToken: chalC, targetPublicId: chalCPub });
+  check('challenge: self-challenge -> 400', r.status === 400 && r.json.error.code === 'VALIDATION_ERROR', JSON.stringify(r.json));
+  r = await post('sendchallenge', { playerToken: chalC, targetPublicId: 'nope1234' });
+  check('challenge: unknown target -> 404 TARGET_NOT_FOUND', r.status === 404 && r.json.error.code === 'TARGET_NOT_FOUND', JSON.stringify(r.json));
+  r = await post('sendchallenge', { playerToken: chalC, targetPublicId: chalBPub });
+  check('challenge: busy target -> 409 TARGET_BUSY', r.status === 409 && r.json.error.code === 'TARGET_BUSY', JSON.stringify(r.json));
+  if (process.env.DATABASE_URL) {
+    const { Pool } = require('pg');
+    const db = new Pool({ connectionString: process.env.DATABASE_URL });
+    const chalE = token();
+    await post('listonline', { playerToken: chalE, name: 'Kim' });
+    r = await post('listonline', { playerToken: chalE, name: 'Kim' });
+    const chalEPub = r.json.publicId;
+    await db.query("UPDATE players SET last_seen = now() - interval '10 minutes' WHERE player_token = $1", [chalE]);
+    r = await post('listonline', { playerToken: chalC, name: 'Ivan' });
+    check('challenge: stale player disappears from the online list', r.status === 200 && !r.json.online.some((p) => p.publicId === chalEPub), JSON.stringify(r.json));
+    r = await post('sendchallenge', { playerToken: chalC, targetPublicId: chalEPub });
+    check('challenge: offline target -> 409 TARGET_OFFLINE', r.status === 409 && r.json.error.code === 'TARGET_OFFLINE', JSON.stringify(r.json));
+    const chalF = token();
+    const chalG = token();
+    await post('listonline', { playerToken: chalF, name: 'Leo' });
+    r = await post('listonline', { playerToken: chalG, name: 'Mia' });
+    const chalGPub = r.json.publicId;
+    r = await post('sendchallenge', { playerToken: chalF, targetPublicId: chalGPub });
+    const ch3 = r.json.challengeId;
+    check('challenge: third request 201', r.status === 201, JSON.stringify(r.json));
+    await db.query("UPDATE challenges SET created_at = now() - interval '2 minutes' WHERE id = $1", [ch3]);
+    r = await post('listonline', { playerToken: chalF, name: 'Leo' });
+    check('challenge: unanswered request expires on next poll', r.status === 200 && r.json.outgoing.some((c) => c.challengeId === ch3 && c.status === 'expired'), JSON.stringify(r.json));
+    r = await post('acceptchallenge', { playerToken: chalG, challengeId: ch3 });
+    check('challenge: accept after expiry -> 409', r.status === 409 && r.json.error.code === 'CHALLENGE_NOT_PENDING', JSON.stringify(r.json));
+    await db.end();
+  } else {
+    console.log('SKIP: offline/expiry checks need DATABASE_URL');
+  }
+
   console.log(`\nE2E: all ${passed} checks passed.`);
 }
 

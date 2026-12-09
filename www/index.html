@@ -84,10 +84,18 @@
       .avatar.lg { width: 76px; height: 76px; }
       .avatar.md { width: 46px; height: 46px; }
 
-      /* ---------- mode tabs ---------- */
-      .seg { display: grid; grid-template-columns: 1fr 1fr 1fr; background: var(--surface2); border: 1.5px solid var(--line); border-radius: 999px; padding: 4px; gap: 4px; }
-      .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 800; font-size: .92rem; border-radius: 999px; min-height: 42px; cursor: pointer; padding: 0 6px; }
-      .seg button.on { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 10px rgba(37, 99, 235, .35); }
+      /* ---------- mode tiles: tall, pictorial — pick a mode at a glance ---------- */
+      .seg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; background: transparent; border: 0; border-radius: 0; padding: 0; }
+      .seg button { border: 1.5px solid var(--line); background: var(--surface); color: var(--muted); font: inherit; font-weight: 800; font-size: .85rem; border-radius: 16px; min-height: 96px; cursor: pointer; padding: 12px 4px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; }
+      .seg button.on { background: var(--accent); border-color: var(--accent-dark); color: var(--on-accent); box-shadow: 0 3px 10px rgba(37, 99, 235, .35); }
+      .seg button .mode-ico { display: block; line-height: 0; }
+      .seg button .mode-ico svg { width: 42px; height: 42px; }
+      .seg button:active { transform: scale(.97); }
+
+      /* ---------- big gold Play button ---------- */
+      .btn.play { width: 100%; min-height: 58px; font-size: 1.3rem; background: var(--gold); border-color: #a67c00; color: #1a1405; border-radius: 16px; margin-top: 12px; box-shadow: 0 4px 14px rgba(212, 175, 55, .45); }
+      .btn.play svg { width: 22px; height: 22px; }
+      .intro { display: none; }
 
       /* ---------- cards & buttons ---------- */
       .card { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 14px; margin-top: 12px; }
@@ -113,7 +121,9 @@
         .alert.ok { background: #0d2b18; color: #86efac; }
       }
 
-      .code-big { font-family: "Baloo 2", sans-serif; font-size: 2.3rem; font-weight: 800; letter-spacing: .35em; text-align: center; color: var(--accent); background: var(--surface2); border: 2px dashed var(--accent); border-radius: 14px; padding: 10px 4px 10px 14px; margin: 8px 0 12px; user-select: all; }
+      /* ---------- room code as dealt letter tiles ---------- */
+      .code-big { display: flex; gap: 6px; justify-content: center; margin: 8px 0 12px; user-select: all; }
+      .code-tile { font-family: "Baloo 2", sans-serif; font-size: 1.7rem; font-weight: 800; text-align: center; color: var(--accent); background: var(--surface2); border: 2px solid var(--accent); border-radius: 12px; flex: 1 1 0; min-width: 0; max-width: 46px; padding: 8px 0; box-shadow: 0 3px 8px rgba(10,25,50,.15); }
       .join-row { display: flex; gap: 8px; }
       .join-row input { flex: 1 1 auto; min-width: 0; }
       input[type="text"], input[type="url"] { font: inherit; font-weight: 700; color: var(--ink); background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; min-height: 46px; padding: 8px 13px; width: 100%; }
@@ -132,7 +142,8 @@
       .pcard.turn { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .18); }
       .pcard .pinfo { min-width: 0; }
       .pcard .pname { font-weight: 900; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .pcard .psub { font-size: .76rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
+      .pcard .psub { font-size: .76rem; color: var(--gold); font-weight: 800; white-space: nowrap; background: rgba(212,175,55,.16); border: 1px solid var(--gold); border-radius: 999px; padding: 1px 8px; display: inline-block; }
+      .pcard .psub:empty { display: none; }
       .pcard .sym { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.25rem; line-height: 1; margin-left: auto; }
       .vs { align-self: center; font-family: "Baloo 2", sans-serif; font-weight: 800; color: var(--muted); font-size: .85rem; }
 
@@ -140,23 +151,27 @@
       .status-bar.win { color: var(--good); }
       .status-bar.lose { color: var(--bad); }
 
-      /* ---------- move timer ---------- */
-      .timer-bar { display: flex; align-items: center; gap: 8px; justify-content: center; margin-top: 6px; font-weight: 900; font-size: 1rem; }
+      /* ---------- move timer as a gold chip ---------- */
+      .timer-bar { display: flex; align-items: center; gap: 8px; justify-content: center; width: fit-content; margin: 8px auto 0; padding: 6px 16px; font-weight: 900; font-size: 1rem; background: var(--surface); border: 1.5px solid var(--gold); border-radius: 999px; box-shadow: var(--shadow); }
       .timer-bar svg { width: 18px; height: 18px; flex: 0 0 auto; }
       .timer-track { flex: 0 1 180px; height: 8px; border-radius: 999px; background: var(--surface2); border: 1.5px solid var(--line); overflow: hidden; }
       .timer-fill { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .2s linear; }
       .timer-bar.low { color: var(--bad); }
       .timer-bar.low .timer-fill { background: var(--bad); }
 
-      /* ---------- win announcement over the board ---------- */
+      /* ---------- win announcement over the board: trophy + versus scoreboard ---------- */
       .win-overlay { position: absolute; inset: 0; z-index: 4; display: flex; align-items: center; justify-content: center; pointer-events: none; background: rgba(10, 20, 40, .18); }
-      .win-overlay .win-card { background: var(--surface); color: var(--ink); border: 2px solid var(--gold); border-radius: 18px; box-shadow: var(--shadow); padding: 20px 28px; text-align: center; max-width: 84%; animation: winPop .3s ease; }
+      .win-overlay .win-card { background: var(--surface); color: var(--ink); border: 2px solid var(--gold); border-radius: 18px; box-shadow: var(--shadow); padding: 18px 28px 20px; text-align: center; max-width: 84%; animation: winPop .3s ease; }
       .win-overlay .win-title { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.7rem; line-height: 1.15; }
       .win-overlay .win-sub { font-weight: 800; color: var(--gold); margin-top: 4px; font-size: 1rem; }
+      .win-trophy { line-height: 0; margin-bottom: 4px; }
+      .win-trophy svg { width: 60px; height: 60px; }
+      .win-versus { font-weight: 800; margin-top: 6px; font-size: 1rem; color: var(--muted); }
+      .win-versus .w { color: var(--gold); }
       @keyframes winPop { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
-      /* ---------- board ---------- */
-      .board-wrap { position: relative; margin-top: 8px; border-radius: 18px; overflow: hidden; border: 2px solid var(--line); box-shadow: var(--shadow); aspect-ratio: 1 / 1.04; background: #fff; }
+      /* ---------- board stage: a polished frame around the board ---------- */
+      .board-wrap { position: relative; margin-top: 12px; border-radius: 18px; overflow: hidden; border: 2px solid var(--line); box-shadow: 0 12px 32px rgba(10,25,50,.28), 0 0 0 5px var(--surface2); aspect-ratio: 1 / 1.04; background: #fff; }
       .board-toggle { position: absolute; left: 10px; top: 10px; z-index: 3; width: 44px; height: 44px; min-height: 44px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; box-shadow: 0 3px 10px rgba(10, 25, 50, .18); display: flex; align-items: center; justify-content: center; }
       .board-toggle svg { width: 20px; height: 20px; }
       .board-toggle:active { transform: scale(.94); }
@@ -175,6 +190,18 @@
       .hint { text-align: center; color: var(--muted); font-size: .8rem; font-weight: 700; margin-top: 8px; }
       .controls { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
       .controls .btn { flex: 1 1 100px; }
+
+      /* ---------- lobby lists: live matches + people online ---------- */
+      .check-row { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: .9rem; margin-top: 12px; cursor: pointer; }
+      .check-row input { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; }
+      .list-head { margin: 18px 0 4px; font-family: "Baloo 2", sans-serif; font-size: 1rem; }
+      .lobby-row { display: flex; align-items: center; gap: 9px; background: var(--surface2); border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 10px; margin-top: 6px; }
+      .lobby-row .avatar { width: 34px; height: 34px; }
+      .lobby-row .rinfo { min-width: 0; flex: 1 1 auto; }
+      .lobby-row .rname { font-weight: 900; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .lobby-row .rsub { font-size: .76rem; color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .lobby-row .btn { min-height: 38px; padding: 6px 12px; font-size: .85rem; flex: 0 0 auto; }
+      .lobby-row .tag { font-size: .72rem; font-weight: 900; color: var(--gold); border: 1.5px solid var(--gold); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 
       /* ---------- sheets ---------- */
       .backdrop { position: fixed; inset: 0; background: rgba(8, 15, 28, .55); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; }
@@ -269,30 +296,46 @@
       </header>
 
       <nav class="seg" id="modeSeg" aria-label="Mode">
-        <button type="button" data-mode="ai" class="on" data-i18n="modeAI">Kont Òdinatè</button>
-        <button type="button" data-mode="2p" data-i18n="mode2P">2 Jwè</button>
-        <button type="button" data-mode="online" data-i18n="modeOnline">An Liy</button>
+        <button type="button" data-mode="ai" class="on"><span class="mode-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><span data-i18n="modeAI">Kont Òdinatè</span></button>
+        <button type="button" data-mode="2p"><span class="mode-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.6c2.6.4 4.6 2 5 4.9"/></svg></span><span data-i18n="mode2P">2 Jwè</span></button>
+        <button type="button" data-mode="online"><span class="mode-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.8 3.4 2.8 13.6 0 17M12 3.5c-2.8 3.4-2.8 13.6 0 17"/></svg></span><span data-i18n="modeOnline">An Liy</span></button>
       </nav>
+
+      <!-- big gold Play button: starts the selected mode (online: creates a room) -->
+      <button class="btn play" id="btnPlay" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><span data-i18n="play">Jwe</span></button>
 
       <!-- online lobby -->
       <section class="card hidden" id="onlinePanel">
         <h3 data-i18n="modeOnline">An Liy</h3>
-        <p data-i18n="onlineIntro">Jwe ak nenpòt moun ki konekte.</p>
+        <p class="intro" data-i18n="onlineIntro">Jwe ak nenpòt moun ki konekte.</p>
         <div id="lobbyHome">
           <div class="btn-row">
             <button class="btn primary" id="btnCreateRoom" type="button" data-i18n="createRoom">Kreye yon Chanm</button>
             <button class="btn" id="btnFindMatch" type="button" data-i18n="findMatch">Jwenn yon Advèsè</button>
           </div>
+          <label class="check-row"><input type="checkbox" id="chkPrivateMatch" /> <span data-i18n="privateMatch">Match prive</span></label>
+          <p class="hint" data-i18n="privateMatchHint">Se moun ki gen kòd la sèlman ki ka wè match sa a.</p>
           <label class="flabel" for="joinCode" data-i18n="joinRoom">Antre nan yon Chanm</label>
           <div class="join-row">
             <input type="text" id="joinCode" class="code-input" maxlength="8" autocomplete="off" autocapitalize="characters" />
             <button class="btn primary" id="btnJoinRoom" type="button" data-i18n="join">Antre</button>
+            <button class="btn" id="btnWatchRoom" type="button" data-i18n="watch">Gade</button>
           </div>
+          <p class="hint" data-i18n="watchModeHint">Antre kòd la epi peze Gade pou w gade match la san w pa jwe.</p>
+          <!-- live matches (spectators) -->
+          <h4 class="list-head" data-i18n="liveMatches">Match an dirèk</h4>
+          <div id="liveList"></div>
+          <p id="liveListEmpty" class="hint hidden" data-i18n="noLiveMatches">Poko gen match an dirèk.</p>
+          <!-- people online (challenges) -->
+          <h4 class="list-head" data-i18n="peopleOnline">Moun an liy</h4>
+          <div id="peopleList"></div>
+          <p id="peopleListEmpty" class="hint hidden" data-i18n="noPeopleOnline">Poko gen moun an liy.</p>
         </div>
         <div id="lobbyRoom" class="hidden">
           <label class="flabel" data-i18n="roomCodeLabel">Kòd chanm ou a</label>
           <div class="code-big" id="roomCodeBig">····</div>
           <p id="roomStatusText" style="text-align:center"></p>
+          <p id="spectatorLine" class="hint hidden" style="text-align:center"></p>
           <div class="btn-row">
             <button class="btn primary" id="btnShareCode" type="button" data-i18n="shareCode">Pataje kòd la</button>
             <button class="btn danger" id="btnLeaveRoom" type="button" data-i18n="leave">Kite</button>
@@ -335,6 +378,15 @@
         </div>
       </div>
 
+      <!-- incoming match request (challenge): the challenged player answers here -->
+      <div class="alert warn hidden" id="challengeBanner">
+        <span id="challengeBannerText"></span>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn primary" id="btnAcceptChallenge" type="button" data-i18n="acceptDraw">Aksepte</button>
+          <button class="btn" id="btnDeclineChallenge" type="button" data-i18n="declineDraw">Refize</button>
+        </div>
+      </div>
+
       <!-- board -->
       <div class="board-wrap">
         <canvas id="board" role="button" aria-label="Tablo jwèt la"></canvas>
@@ -347,7 +399,7 @@
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
           </button>
         </div>
-        <div class="win-overlay hidden" id="winOverlay"><div class="win-card"><div class="win-title" id="winTitle"></div><div class="win-sub" id="winSub"></div></div></div>
+        <div class="win-overlay hidden" id="winOverlay"><div class="win-card"><div class="win-trophy" id="winTrophy"><svg viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 5H4a3 3 0 0 0 3 5"/><path d="M17 5h3a3 3 0 0 1-3 5"/><path d="M12 14v4M8 21h8"/></svg></div><div class="win-title" id="winTitle"></div><div class="win-versus" id="winVersus"></div><div class="win-sub" id="winSub"></div></div></div>
       </div>
       <div class="hint" data-i18n="dragHint">Trennen pou w deplase tablo a • Zoome ak bouton + / −</div>
 
@@ -363,7 +415,7 @@
            This slot stays hidden for everyone. When ads arrive, show it only for free
            users (adsEnabled = !premium); premium users never see ads. -->
       <div id="adSlot" class="ad-slot" hidden></div>
-      <p class="hint" data-i18n="pointsNote" style="margin-top:12px">Genyen yon pati an liy fè w pran pwen; pèdi fè w pèdi pwen (sistèm Elo).</p>
+      <p class="hint intro" data-i18n="pointsNote" style="margin-top:12px">Genyen yon pati an liy fè w pran pwen; pèdi fè w pèdi pwen (sistèm Elo).</p>
     </div>
 
     <!-- backdrop -->
@@ -530,7 +582,24 @@ var I18N = {
     shareLose:function(r){return "Mwen fèk jwe yon pati Mòpyon. Mwen gen "+r+" pwen nan klasman an — vini eseye bat mwen!";},
     shareRank:function(rank,r){return "Mwen nimewo "+rank+" nan klasman Mòpyon ak "+r+" pwen!";},
     shareGame:function(){return "Vini jwe Mòpyon — premye moun ki aliyen 5 senbòl genyen! Telechaje aplikasyon an isit la: https://muse.ai/files/1524096267443310/2220206302220327/f5955x8oweoeza9mezw1wbzm/app-debug.apk";},
-    ratingDelta:function(d){return (d>0?"+":"")+d+" pwen";}
+    ratingDelta:function(d){return (d>0?"+":"")+d+" pwen";},
+    liveMatches:"Match an dirèk", noLiveMatches:"Poko gen match an dirèk.",
+    watch:"Gade", watchModeHint:"Antre kòd la epi peze Gade pou w gade match la san w pa jwe.",
+    privateMatch:"Match prive", privateMatchHint:"Se moun ki gen kòd la sèlman ki ka wè match sa a.", privateRoomBadge:"Prive",
+    watchingNow:"W ap gade match sa a.",
+    spectatorsWatching:function(n){return n+" ap gade";},
+    movesPlayed:function(n){return n+" kou";},
+    winsName:function(n){return n+" genyen!";}, turnOf:function(n){return "Se tou "+n;},
+    peopleOnline:"Moun an liy", noPeopleOnline:"Poko gen moun an liy.",
+    sendChallenge:"Voye yon demann match", inGame:"Nan yon pati",
+    challengeSent:function(name){return "Demann lan voye bay "+name+" — n ap tann repons lan…";},
+    challengeFrom:function(name){return name+" voye yon demann match ba ou! Èske w aksepte?";},
+    challengeAccepted:function(name){return name+" aksepte match la!";},
+    challengeDeclined:function(name){return name+" refize match la.";},
+    challengeExpired:"Demann match la ekspire.",
+    challengeOffline:"Moun sa a pa an liy ankò.", challengeBusy:"Moun sa a nan yon pati kounye a.",
+    challengeExists:"Ou gen yon demann match ki poko reponn.", challengeWaiting:"N ap tann repons lan…",
+    play:"Jwe"
   },
   fr: {
     modeAI:"Contre l'ordinateur", mode2P:"2 Joueurs", modeOnline:"En ligne",
@@ -589,7 +658,24 @@ var I18N = {
     shareLose:function(r){return "Je viens de jouer une partie de Mòpyon. J'ai "+r+" points au classement — venez essayer de me battre!";},
     shareRank:function(rank,r){return "Je suis numéro "+rank+" au classement Mòpyon avec "+r+" points!";},
     shareGame:function(){return "Venez jouer à Mòpyon — le premier qui aligne 5 symboles gagne ! Téléchargez l'application ici : https://muse.ai/files/1524096267443310/2220206302220327/f5955x8oweoeza9mezw1wbzm/app-debug.apk";},
-    ratingDelta:function(d){return (d>0?"+":"")+d+" points";}
+    ratingDelta:function(d){return (d>0?"+":"")+d+" points";},
+    liveMatches:"Matchs en direct", noLiveMatches:"Aucun match en direct pour le moment.",
+    watch:"Regarder", watchModeHint:"Entrez le code et touchez Regarder pour voir la partie sans jouer.",
+    privateMatch:"Partie privée", privateMatchHint:"Seuls les joueurs avec le code pourront voir cette partie.", privateRoomBadge:"Privée",
+    watchingNow:"Vous regardez cette partie.",
+    spectatorsWatching:function(n){return n===1?"1 spectateur":""+n+" spectateurs";},
+    movesPlayed:function(n){return n+(n>1?" coups":" coup");},
+    winsName:function(n){return n+" gagne!";}, turnOf:function(n){return "Au tour de "+n;},
+    peopleOnline:"Personnes en ligne", noPeopleOnline:"Personne en ligne pour le moment.",
+    sendChallenge:"Envoyer une demande de match", inGame:"En partie",
+    challengeSent:function(name){return "Demande envoyée à "+name+" — en attente de réponse…";},
+    challengeFrom:function(name){return name+" vous défie! Acceptez-vous le match?";},
+    challengeAccepted:function(name){return name+" a accepté le match!";},
+    challengeDeclined:function(name){return name+" a refusé le match.";},
+    challengeExpired:"La demande de match a expiré.",
+    challengeOffline:"Cette personne n'est plus en ligne.", challengeBusy:"Cette personne est en partie pour le moment.",
+    challengeExists:"Vous avez déjà une demande de match en attente.", challengeWaiting:"En attente de réponse…",
+    play:"Jouer"
   },
   en: {
     modeAI:"Vs Computer", mode2P:"2 Players", modeOnline:"Online",
@@ -648,7 +734,24 @@ var I18N = {
     shareLose:function(r){return "I just played a game of Mòpyon. I have "+r+" points on the leaderboard — come try to beat me!";},
     shareRank:function(rank,r){return "I'm #"+rank+" on the Mòpyon leaderboard with "+r+" points!";},
     shareGame:function(){return "Come play Mòpyon — first to line up 5 symbols wins! Download the app here: https://muse.ai/files/1524096267443310/2220206302220327/f5955x8oweoeza9mezw1wbzm/app-debug.apk";},
-    ratingDelta:function(d){return (d>0?"+":"")+d+" points";}
+    ratingDelta:function(d){return (d>0?"+":"")+d+" points";},
+    liveMatches:"Live matches", noLiveMatches:"No live matches right now.",
+    watch:"Watch", watchModeHint:"Enter the code and tap Watch to see the match without playing.",
+    privateMatch:"Private match", privateMatchHint:"Only people with the code will be able to see this match.", privateRoomBadge:"Private",
+    watchingNow:"You are watching this match.",
+    spectatorsWatching:function(n){return n===1?"1 watching":""+n+" watching";},
+    movesPlayed:function(n){return n===1?"1 move":""+n+" moves";},
+    winsName:function(n){return n+" wins!";}, turnOf:function(n){return n+"'s turn";},
+    peopleOnline:"People online", noPeopleOnline:"Nobody online right now.",
+    sendChallenge:"Send a match request", inGame:"In a game",
+    challengeSent:function(name){return "Request sent to "+name+" — waiting for an answer…";},
+    challengeFrom:function(name){return name+" challenged you! Do you accept?";},
+    challengeAccepted:function(name){return name+" accepted the match!";},
+    challengeDeclined:function(name){return name+" declined the match.";},
+    challengeExpired:"The match request expired.",
+    challengeOffline:"That player is no longer online.", challengeBusy:"That player is in a game right now.",
+    challengeExists:"You already have a pending match request.", challengeWaiting:"Waiting for an answer…",
+    play:"Play"
   },
   es: {
     modeAI:"Contra la computadora", mode2P:"2 Jugadores", modeOnline:"En línea",
@@ -707,7 +810,24 @@ var I18N = {
     shareLose:function(r){return "Acabo de jugar una partida de Mòpyon. Tengo "+r+" puntos en la clasificación — ¡ven a intentar ganarme!";},
     shareRank:function(rank,r){return "Soy el número "+rank+" en la clasificación de Mòpyon con "+r+" puntos.";},
     shareGame:function(){return "Ven a jugar Mòpyon — ¡el primero que alinee 5 símbolos gana! Descarga la aplicación aquí: https://muse.ai/files/1524096267443310/2220206302220327/f5955x8oweoeza9mezw1wbzm/app-debug.apk";},
-    ratingDelta:function(d){return (d>0?"+":"")+d+" puntos";}
+    ratingDelta:function(d){return (d>0?"+":"")+d+" puntos";},
+    liveMatches:"Partidas en directo", noLiveMatches:"No hay partidas en directo ahora mismo.",
+    watch:"Ver", watchModeHint:"Introduce el código y toca Ver para ver la partida sin jugar.",
+    privateMatch:"Partida privada", privateMatchHint:"Solo las personas con el código podrán ver esta partida.", privateRoomBadge:"Privada",
+    watchingNow:"Estás viendo esta partida.",
+    spectatorsWatching:function(n){return n===1?"1 mirando":""+n+" mirando";},
+    movesPlayed:function(n){return n===1?"1 jugada":""+n+" jugadas";},
+    winsName:function(n){return "¡"+n+" gana!";}, turnOf:function(n){return "Turno de "+n;},
+    peopleOnline:"Personas en línea", noPeopleOnline:"Nadie en línea ahora mismo.",
+    sendChallenge:"Enviar una solicitud de partida", inGame:"En partida",
+    challengeSent:function(name){return "Solicitud enviada a "+name+" — esperando respuesta…";},
+    challengeFrom:function(name){return "¡"+name+" te desafía! ¿Aceptas la partida?";},
+    challengeAccepted:function(name){return "¡"+name+" aceptó la partida!";},
+    challengeDeclined:function(name){return name+" rechazó la partida.";},
+    challengeExpired:"La solicitud de partida caducó.",
+    challengeOffline:"Ese jugador ya no está en línea.", challengeBusy:"Ese jugador está en una partida ahora mismo.",
+    challengeExists:"Ya tienes una solicitud de partida pendiente.", challengeWaiting:"Esperando respuesta…",
+    play:"Jugar"
   }
 };
 function t(key){ var L = I18N[state.lang] || I18N.ht; return (key in L) ? L[key] : (I18N.ht[key] || key); }
@@ -821,7 +941,14 @@ function api(action, payload, timeoutMs){
       return res.text().then(function(txt){
         var data = {};
         try { data = txt ? JSON.parse(txt) : {}; } catch(e){}
-        if (!res.ok) { var err = new Error(data.error || ("HTTP " + res.status)); err.code = data.error || ("HTTP_" + res.status); throw err; }
+        if (!res.ok) {
+          // the server answers { error: { code, message } } — surface the
+          // code as a string so callers can branch on it (ROOM_NOT_FOUND,
+          // NOT_YOUR_TURN, TARGET_OFFLINE, ...)
+          var errCode = (data.error && data.error.code) || data.error || ("HTTP_" + res.status);
+          var errMsg = (data.error && data.error.message) || data.error || ("HTTP " + res.status);
+          var err = new Error(errMsg); err.code = errCode; throw err;
+        }
         serverOnline = true; serverWaking = false; setServerAlert();
         return data;
       });
@@ -969,6 +1096,14 @@ function drawStoneShape(sx, sy, r, sym){
   }
   ctx.fill();
 }
+/* home hero: a miniature finished game shown on the empty board (presentation only) */
+var HERO_STONES = [
+  { x: -2, y: -2, sym: "O" }, { x: -1, y: -1, sym: "O" }, { x: 0, y: 0, sym: "O" }, { x: 1, y: 1, sym: "O" }, { x: 2, y: 2, sym: "O" },
+  { x: -2, y: 1, sym: "X" }, { x: -1, y: -2, sym: "X" }, { x: 0, y: -1, sym: "X" }, { x: 1, y: -2, sym: "X" }, { x: 2, y: 0, sym: "X" },
+  { x: 0, y: 1, sym: "X" }, { x: -1, y: 2, sym: "X" }, { x: 1, y: 0, sym: "X" },
+  { x: -2, y: 0, sym: "O" }, { x: 0, y: -2, sym: "O" }, { x: 2, y: -1, sym: "O" }
+];
+var HERO_WIN = [{ x: -2, y: -2 }, { x: 2, y: 2 }];
 function draw(){
   if (!viewW) return;
   var th = THEMES[state.theme] || THEMES.classic, cell = cam.cell;
@@ -995,6 +1130,25 @@ function draw(){
     var sx = cx + gx*cell, sy = cy + gy*cell, r = cell*0.32;
     drawStoneShape(sx, sy, r, sym);
   });
+  // home hero (presentation only): an empty board with no game in progress
+  // shows a miniature finished game — five red O's with the blue win line —
+  // instead of an empty grid. The real game state stays empty; the hero
+  // vanishes on the first real stone.
+  var showHero = !online.code && game.order.length === 0 && !game.winner && !game.draw;
+  if (showHero) {
+    HERO_STONES.forEach(function(s){
+      var hx2 = cx + s.x*cell, hy2 = cy + s.y*cell, hr = cell*0.32;
+      drawStoneShape(hx2, hy2, hr, s.sym);
+    });
+    var ha = HERO_WIN[0], hb = HERO_WIN[1];
+    var hax = cx + ha.x*cell, hay = cy + ha.y*cell, hbx = cx + hb.x*cell, hby = cy + hb.y*cell;
+    var hdx = hbx - hax, hdy = hby - hay, hlen = Math.hypot(hdx, hdy) || 1, hext = cell*0.42;
+    ctx.strokeStyle = WIN_LINE_COLOR; ctx.lineWidth = Math.max(4, cell*0.15); ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(hax - hdx/hlen*hext, hay - hdy/hlen*hext);
+    ctx.lineTo(hbx + hdx/hlen*hext, hby + hdy/hlen*hext);
+    ctx.stroke();
+  }
   // last move marker — a clear outline around the most recently played stone, so both players can spot it
   if (game.last) {
     var lx = cx + game.last.x*cell, ly = cy + game.last.y*cell, lh = cell*0.5 - 2, lr = Math.min(7, cell*0.18);
@@ -1293,6 +1447,12 @@ function identities(){
     O: { name: t("player2"), photo: null, preset: "heart", sub: "" }
   };
   // online
+  if (online.spectating) {
+    // a spectator sees the two real players — never their own profile
+    var hx = online.hostInfo || { name: t("player1"), photo: null, preset: "star", sub: "" };
+    var go = online.guestInfo || { name: t("opponent"), photo: null, preset: "moon", sub: "" };
+    return { X: hx, O: go };
+  }
   var meHost = online.role !== "guest";
   var me = { name: myName(), photo: state.photo, preset: state.preset, sub: t("points") + ": " + state.rating };
   var op = online.opp || { name: t("opponent"), photo: null, preset: "moon", sub: "" };
@@ -1326,11 +1486,13 @@ function statusText(){
   if (game.winner && game.timeoutWin) {
     if (state.mode === "ai") return game.winner === "X" ? { txt: t("timeOutComp"), cls: "win" } : { txt: t("timeOutYou"), cls: "lose" };
     if (state.mode === "2p") return { txt: game.winner === "X" ? t("timeOutP2") : t("timeOutP1"), cls: "win" };
+    if (online.spectating) { var idt = identities(); return { txt: t("winsName")(game.winner === "X" ? idt.X.name : idt.O.name), cls: "win" }; }
     return game.winner === mySymbol() ? { txt: t("timeOutOpp"), cls: "win" } : { txt: t("timeOutYou"), cls: "lose" };
   }
   if (game.winner) {
     if (state.mode === "ai") return game.winner === "X" ? { txt: t("youWin"), cls: "win" } : { txt: t("compWins"), cls: "lose" };
     if (state.mode === "2p") return { txt: game.winner === "X" ? t("p1Wins") : t("p2Wins"), cls: "win" };
+    if (online.spectating) { var idw = identities(); return { txt: t("winsName")(game.winner === "X" ? idw.X.name : idw.O.name), cls: "win" }; }
     return game.winner === mySymbol() ? { txt: t("youWin"), cls: "win" } : { txt: t("youLose"), cls: "lose" };
   }
   if (!game.started) return { txt: t("chooseMode"), cls: "" };
@@ -1338,6 +1500,7 @@ function statusText(){
   if (state.mode === "2p") return { txt: game.turn === "X" ? t("p1Turn") + " (X)" : t("p2Turn") + " (O)", cls: "" };
   if (!online.code) return { txt: "", cls: "" };
   if (online.status === "waiting") return { txt: t("waitingOpp"), cls: "" };
+  if (online.spectating) { var idt2 = identities(); return { txt: t("turnOf")(game.turn === "X" ? idt2.X.name : idt2.O.name) + " (" + game.turn + ")", cls: "" }; }
   return { txt: game.turn === mySymbol() ? t("yourTurn") + " (" + mySymbol() + ")" : t("oppTurn"), cls: "" };
 }
 function updateStatus(){
@@ -1354,6 +1517,19 @@ function updateStatus(){
     if (game.winner || game.draw) {
       $("winTitle").textContent = s.txt;
       $("winSub").textContent = (game.winner && state.mode === "online" && online.lastDelta != null) ? t("ratingDelta")(online.lastDelta) : "";
+      // versus scoreboard: both players, the winner in gold
+      var wv = $("winVersus");
+      if (wv) {
+        var id = identities();
+        wv.innerHTML = "";
+        var xn = document.createElement("span"); xn.textContent = id.X.name; if (game.winner === "X") xn.className = "w";
+        var vs = document.createElement("span"); vs.textContent = "  vs  ";
+        var on = document.createElement("span"); on.textContent = id.O.name; if (game.winner === "O") on.className = "w";
+        wv.appendChild(xn); wv.appendChild(vs); wv.appendChild(on);
+      }
+      // trophy only on a win, never on a draw
+      var wt = $("winTrophy");
+      if (wt) wt.classList.toggle("hidden", !game.winner);
       ov.classList.remove("hidden");
     } else ov.classList.add("hidden");
   }
@@ -1361,14 +1537,19 @@ function updateStatus(){
 }
 function updateControls(){
   $("btnUndo").classList.toggle("hidden", state.mode === "online");
+  // big gold Play button: on launch (game not started yet) + in the online
+  // lobby (one tap creates a room). Hidden once a game or room is live.
+  var pb = $("btnPlay");
+  if (pb) pb.classList.toggle("hidden", !!online.code || (game.started && state.mode !== "online"));
   var showEnd = !!game.winner || game.draw;
-  $("btnShareResult").classList.toggle("hidden", !showEnd);
-  var canRematch = showEnd && state.mode === "online" && online.code && !online.rematchSent;
+  // a spectator shares nothing and rematches nothing — the result is not theirs
+  $("btnShareResult").classList.toggle("hidden", !showEnd || online.spectating);
+  var canRematch = showEnd && state.mode === "online" && online.code && !online.rematchSent && !online.spectating;
   $("btnRematch").classList.toggle("hidden", !canRematch);
   if (showEnd && state.mode === "online" && online.rematchSent) { /* keep hidden until reset */ }
   // draw offer: available mid-game once a few stones are down, with a pause after a refusal
   var canDraw = game.started && !game.winner && !game.draw && game.order.length >= 4 && game.order.length >= drawBlockedUntil && !drawOfferLocal;
-  if (state.mode === "online") canDraw = canDraw && !!online.code && online.status === "playing" && !online.drawOfferMine && !online.drawOfferOpp;
+  if (state.mode === "online") canDraw = canDraw && !!online.code && online.status === "playing" && !online.drawOfferMine && !online.drawOfferOpp && !online.spectating;
   $("btnDraw").classList.toggle("hidden", !canDraw);
   // hint: vs-computer and local 2-player only — never online (that would be cheating a human opponent)
   var canHint = (state.mode === "ai" || state.mode === "2p") && game.started && !game.winner && !game.draw;
@@ -1390,7 +1571,7 @@ function renderDrawBanner(){
   if (state.mode === "2p" && drawOfferLocal) {
     var id = identities();
     show = true; name = drawOfferLocal === "X" ? id.X.name : id.O.name;
-  } else if (state.mode === "online" && online.drawOfferOpp && !game.winner && !game.draw) {
+  } else if (state.mode === "online" && online.drawOfferOpp && !game.winner && !game.draw && !online.spectating) {
     show = true; name = online.opp ? online.opp.name : t("opponent");
   }
   b.classList.toggle("hidden", !show);
@@ -1612,6 +1793,8 @@ function tickTimer(){
 function onTimeOut(){
   if (game.winner || game.draw) return;
   if (state.mode === "online") {
+    // a spectator's clock never forfeits anyone — the players' own devices handle it
+    if (online.spectating) return;
     // my clock ran out on my turn: I forfeit — leaving the room hands the win (and the points) to the opponent
     if (game.turn === online.mySym && online.code) {
       var code = online.code;
@@ -1668,6 +1851,7 @@ function applyI18n(){
   buildColorSwatches(); buildThemeGrid(); buildPresetGrid(); buildDifficulty(); buildSymbolStyles(); renderPremiumSheet(); updateAds(); updateSoundToggle();
   updatePlayers(); updateStatus(); updateControls(); setServerAlert();
   if (online.code) { renderRoomStatus(); renderChat(true); }
+  else { renderLiveList(); renderPeopleList(); renderChallengeBanner(); }
 }
 function setLang(l){ if (!I18N[l]) return; state.lang = l; savePrefs(); applyI18n(); }
 
@@ -1988,7 +2172,15 @@ var online = {
   pollTimer: null, rematchSent: false, oppWantsRematch: false,
   lastDelta: null, finishedHandled: false, appliedMoves: -1, busy: false,
   drawOfferMine: false, drawOfferOpp: false,
-  chat: [], chatSig: "", chatUnread: 0
+  chat: [], chatSig: "", chatUnread: 0,
+  // spectators (Dec 8, 2026): spectating = watching a match I am not playing in.
+  // role "spectator" never places stones, chats, or affects Elo/timer/rematch.
+  spectating: false, isPrivate: false, spectatorCount: 0,
+  hostInfo: null, guestInfo: null,
+  // lobby lists + challenges (Dec 8, 2026)
+  liveRooms: [], onlinePlayers: [], publicId: null,
+  incomingChallenge: null, outgoingChallenge: null,
+  lobbyTimer: null, heartbeatTimer: null
 };
 function normSym(v){
   if (v === "host") return "X";
@@ -2007,7 +2199,10 @@ function startPolling(){
 }
 function pollRoom(){
   if (!online.code) return;
-  api("getroomstate", { code: online.code, playerToken: state.token }).then(function(d){
+  // spectators poll the read-only watchroom path (same room state, no seat,
+  // no timer forfeit, no Elo); players poll getroomstate as before.
+  var action = online.spectating ? "watchroom" : "getroomstate";
+  api(action, { code: online.code, playerToken: state.token }).then(function(d){
     online.pollFails = 0;
     var room = roomFromResponse(d);
     if (room) applyRoom(room);
@@ -2020,22 +2215,37 @@ function applyRoom(room){
   if (room.code) online.code = room.code;
   var prevStatus = online.status;
   online.status = room.status || online.status;
-  // my role, if the server tells us
-  if (room.hostToken && room.hostToken === state.token) online.role = "host";
+  // room privacy + spectators (Dec 8, 2026): public by default; the count
+  // is what the players see ("N ap gade").
+  if (typeof room.isPrivate === "boolean") online.isPrivate = room.isPrivate;
+  if (typeof room.spectatorCount === "number") online.spectatorCount = room.spectatorCount;
+  // player identities: the standalone server returns nested host/guest
+  // objects; the older artifact shape used flat fields — read both.
+  var host = room.host || null, guest = room.guest || null;
+  function seatInfo(side){
+    var nested = side === "host" ? host : guest;
+    var name = nested ? nested.name : (side === "host" ? room.hostName : room.guestName);
+    var photo = nested ? nested.avatarUrl : (side === "host" ? (room.hostAvatarUrl || room.hostPhotoUrl || room.hostPhoto) : (room.guestAvatarUrl || room.guestPhotoUrl || room.guestPhoto));
+    var preset = nested ? nested.avatarPreset : (side === "host" ? room.hostAvatarPreset : room.guestAvatarPreset);
+    var rating = nested ? nested.rating : (side === "host" ? room.hostRating : room.guestRating);
+    if (!name && !nested) return null;
+    return { name: name || t("opponent"), photo: photo || null, preset: preset || "moon", sub: (typeof rating === "number") ? t("points") + ": " + rating : "" };
+  }
+  online.hostInfo = seatInfo("host");
+  online.guestInfo = seatInfo("guest");
+  // my role, if the server tells us (tokens are never in the nested shape)
+  if (room.watching === true) online.role = "spectator";
+  else if (room.hostToken && room.hostToken === state.token) online.role = "host";
   else if (room.guestToken && room.guestToken === state.token) online.role = "guest";
+  online.spectating = online.role === "spectator";
   online.mySym = online.role === "guest" ? "O" : "X";
-  // opponent identity
+  // opponent identity (players only — a spectator watches both sides)
   var isHost = online.role !== "guest";
-  var oppName = isHost ? room.guestName : room.hostName;
-  if (oppName) {
-    online.opp = {
-      name: oppName,
-      photo: (isHost ? (room.guestAvatarUrl || room.guestPhotoUrl || room.guestPhoto) : (room.hostAvatarUrl || room.hostAvatarUrl || room.hostPhotoUrl || room.hostPhoto)) || null,
-      preset: (isHost ? room.guestAvatarPreset : room.hostAvatarPreset) || "moon",
-      sub: ""
-    };
-    var oppRating = isHost ? room.guestRating : room.hostRating;
-    if (typeof oppRating === "number") online.opp.sub = t("points") + ": " + oppRating;
+  if (!online.spectating) {
+    var opp = isHost ? online.guestInfo : online.hostInfo;
+    if (opp) online.opp = opp;
+  } else {
+    online.opp = null;
   }
   // moves → board (rebuild when the count changes; a drop means rematch reset)
   var prevApplied = online.appliedMoves;
@@ -2099,7 +2309,8 @@ function applyRoom(room){
   if (online.status === "playing" && prevStatus === "waiting") toast(t("connected"));
   if (online.status === "playing" && game.winner) online.status = "finished";
   if (game.draw && online.status === "playing") online.status = "finished";
-  if ((online.status === "finished" || game.winner || game.draw) && !online.finishedHandled) {
+  // a spectator did not play this game — no rating refresh, no delta
+  if ((online.status === "finished" || game.winner || game.draw) && !online.finishedHandled && !online.spectating) {
     online.finishedHandled = true;
     var before = state.rating;
     setTimeout(function(){
@@ -2121,12 +2332,29 @@ function applyRoom(room){
 function renderRoomStatus(){
   var el = $("roomStatusText");
   if (!el || !online.code) return;
-  $("roomCodeBig").textContent = online.code;
-  if (online.status === "waiting") el.innerHTML = '<span class="spin"></span>' + escapeHtml(t("waitingOpp"));
+  // the room code as dealt letter tiles (one tile per character)
+  var cb = $("roomCodeBig");
+  cb.innerHTML = "";
+  String(online.code).split("").forEach(function(ch){
+    var s = document.createElement("span");
+    s.className = "code-tile";
+    s.textContent = ch;
+    cb.appendChild(s);
+  });
+  if (online.spectating) {
+    el.textContent = t("watchingNow") + (online.isPrivate ? " · " + t("privateRoomBadge") : "");
+  } else if (online.status === "waiting") el.innerHTML = '<span class="spin"></span>' + escapeHtml(t("waitingOpp"));
   else if (online.rematchSent && game.winner) el.textContent = t("rematchAsked");
   else if (online.oppWantsRematch && game.winner) el.textContent = t("rematchOppAsked");
   else if (game.winner || game.draw) el.textContent = "";
   else el.textContent = online.opp ? t("connected") : "";
+  // spectator count, seen by everyone in the room ("2 ap gade")
+  var sl = $("spectatorLine");
+  if (sl) {
+    var n = online.spectatorCount || 0;
+    sl.textContent = n > 0 ? t("spectatorsWatching")(n) : "";
+    sl.classList.toggle("hidden", n <= 0);
+  }
 }
 function showLobby(inRoom){
   $("lobbyHome").classList.toggle("hidden", inRoom);
@@ -2140,6 +2368,7 @@ function enterRoom(room, roleGuess){
   else if (r.hostToken === state.token) online.role = "host";
   else if (r.guestToken === state.token) online.role = "guest";
   else online.role = (r.status === "playing") ? "guest" : "host";
+  online.spectating = online.role === "spectator";
   online.mySym = online.role === "guest" ? "O" : "X";
   online.appliedMoves = -1; online.finishedHandled = false; online.rematchSent = false; online.lastDelta = null;
   online.drawOfferMine = false; online.drawOfferOpp = false;
@@ -2148,17 +2377,22 @@ function enterRoom(room, roleGuess){
   showLobby(true);
   applyRoom(r);
   startPolling();
+  updateLobbyTimers();
 }
 function exitRoomUI(){
   stopPolling();
   online.code = null; online.role = null; online.status = null; online.opp = null;
+  online.spectating = false; online.isPrivate = false; online.spectatorCount = 0;
+  online.hostInfo = null; online.guestInfo = null;
   online.appliedMoves = -1; online.rematchSent = false; online.oppWantsRematch = false; online.lastDelta = null;
   online.drawOfferMine = false; online.drawOfferOpp = false;
   online.chat = []; online.chatSig = ""; online.chatUnread = 0; updateChatBadge(); renderChat(true);
   showLobby(false);
   resetGame(); draw(); updatePlayers(); updateStatus(); updateControls();
+  updateLobbyTimers();
 }
 function onlineTap(x, y){
+  if (online.spectating) return; // spectators only watch — no stones
   if (!online.code || online.status !== "playing" || game.winner) return;
   if (game.turn !== online.mySym) { toast(t("notYourTurn")); return; }
   placeStone(x, y, online.mySym); // optimistic; the poll confirms
@@ -2188,7 +2422,10 @@ function setBusy(btn, busy){
 /* lobby buttons */
 $("btnCreateRoom").addEventListener("click", function(){
   var btn = this; setBusy(btn, true);
-  api("createroom", profilePayload()).then(function(d){ setBusy(btn, false); enterRoom(d, "host"); })
+  var p = profilePayload();
+  var chk = $("chkPrivateMatch");
+  if (chk && chk.checked) p.isPrivate = true; // private: not listed, not matchmade — code only
+  api("createroom", p).then(function(d){ setBusy(btn, false); enterRoom(d, "host"); })
     .catch(function(e){ setBusy(btn, false); errToast(e, "serverOffShort"); });
 });
 $("btnFindMatch").addEventListener("click", function(){
@@ -2206,12 +2443,21 @@ $("btnJoinRoom").addEventListener("click", function(){
     .catch(function(e){ setBusy(btn, false); errToast(e, "roomNotFound"); });
 });
 $("joinCode").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btnJoinRoom").click(); });
+/* watch a match by code (spectator): live board, no seat, no moves, no chat */
+$("btnWatchRoom").addEventListener("click", function(){
+  var code = $("joinCode").value.trim().toUpperCase();
+  if (!code) { $("joinCode").focus(); return; }
+  var btn = this; setBusy(btn, true);
+  api("watchroom", { code: code, playerToken: state.token }).then(function(d){ setBusy(btn, false); enterRoom(d, "spectator"); })
+    .catch(function(e){ setBusy(btn, false); errToast(e, "roomNotFound"); });
+});
 $("btnShareCode").addEventListener("click", function(){
   if (online.code) shareText(t("shareInvite")(online.code));
 });
 var leaveArmUntil = 0;
 $("btnLeaveRoom").addEventListener("click", function(){
   var btn = this;
+  if (online.spectating) { exitRoomUI(); return; } // watching only — no seat to forfeit
   var midGame = online.code && online.status === "playing" && !game.winner;
   if (midGame && Date.now() > leaveArmUntil) {
     leaveArmUntil = Date.now() + 3500;
@@ -2226,13 +2472,192 @@ $("btnLeaveRoom").addEventListener("click", function(){
   if (midGame) toast(t("forfeitMsg"));
 });
 $("btnRematch").addEventListener("click", function(){
-  if (!online.code) return;
+  if (!online.code || online.spectating) return;
   online.rematchSent = true; updateControls(); renderRoomStatus();
   api("requestrematch", { code: online.code, playerToken: state.token }).then(function(d){
     var room = roomFromResponse(d);
     if (room) applyRoom(room);
   }).catch(function(){ online.rematchSent = false; updateControls(); });
 });
+
+/* ================= lobby lists + challenges ================= */
+// The lobby refreshes the live-matches list and the people-online list
+// every 10s while the player is in the online lobby (not in a room).
+function updateLobbyTimers(){
+  if (online.lobbyTimer) { clearInterval(online.lobbyTimer); online.lobbyTimer = null; }
+  if (state.mode === "online" && !online.code) {
+    refreshLobbyLists();
+    online.lobbyTimer = setInterval(refreshLobbyLists, 10000);
+  }
+}
+function refreshLobbyLists(){
+  if (state.mode !== "online" || online.code) return;
+  api("listlive", { playerToken: state.token }).then(function(d){
+    online.liveRooms = (d && d.rooms) || [];
+    renderLiveList();
+  }).catch(function(){});
+  api("listonline", profilePayload()).then(function(d){ handleListOnline(d); }).catch(function(){});
+}
+function watchRoomByCode(code){
+  if (!code) return;
+  api("watchroom", { code: code, playerToken: state.token }).then(function(d){ enterRoom(d, "spectator"); })
+    .catch(function(e){ errToast(e, "roomNotFound"); });
+}
+function renderLiveList(){
+  var box = $("liveList"); if (!box) return;
+  box.innerHTML = "";
+  var rooms = online.liveRooms || [];
+  var empty = $("liveListEmpty");
+  if (empty) empty.classList.toggle("hidden", rooms.length > 0);
+  rooms.forEach(function(r){
+    var row = document.createElement("div");
+    row.className = "lobby-row";
+    var av = document.createElement("span");
+    av.className = "avatar";
+    setAvatar(av, (r.host && r.host.avatarUrl) || null, (r.host && r.host.avatarPreset) || "moon");
+    var info = document.createElement("div");
+    info.className = "rinfo";
+    var nm = document.createElement("div");
+    nm.className = "rname";
+    nm.textContent = (r.host ? r.host.name : t("opponent")) + " vs " + (r.guest ? r.guest.name : t("opponent"));
+    var sub = document.createElement("div");
+    sub.className = "rsub";
+    var parts = [];
+    if (typeof r.moveCount === "number") parts.push(t("movesPlayed")(r.moveCount));
+    if (typeof r.spectatorCount === "number" && r.spectatorCount > 0) parts.push(t("spectatorsWatching")(r.spectatorCount));
+    sub.textContent = parts.join(" · ");
+    info.appendChild(nm); info.appendChild(sub);
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "btn primary"; btn.textContent = t("watch");
+    btn.addEventListener("click", function(){ watchRoomByCode(r.code); });
+    row.appendChild(av); row.appendChild(info); row.appendChild(btn);
+    box.appendChild(row);
+  });
+}
+function renderPeopleList(){
+  var box = $("peopleList"); if (!box) return;
+  box.innerHTML = "";
+  var people = online.onlinePlayers || [];
+  var empty = $("peopleListEmpty");
+  if (empty) empty.classList.toggle("hidden", people.length > 0);
+  people.forEach(function(p){
+    var row = document.createElement("div");
+    row.className = "lobby-row";
+    var av = document.createElement("span");
+    av.className = "avatar";
+    setAvatar(av, p.avatarUrl || null, p.avatarPreset || "moon");
+    var info = document.createElement("div");
+    info.className = "rinfo";
+    var nm = document.createElement("div");
+    nm.className = "rname";
+    nm.textContent = p.name || t("opponent");
+    var sub = document.createElement("div");
+    sub.className = "rsub";
+    sub.textContent = t("points") + ": " + p.rating + (p.inGame ? " · " + t("inGame") : "");
+    info.appendChild(nm); info.appendChild(sub);
+    if (p.inGame) {
+      var tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = t("inGame");
+      row.appendChild(av); row.appendChild(info); row.appendChild(tag);
+    } else {
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "btn";
+      btn.textContent = t("sendChallenge");
+      btn.disabled = !!online.outgoingChallenge;
+      btn.addEventListener("click", function(){ sendChallenge(p); });
+      row.appendChild(av); row.appendChild(info); row.appendChild(btn);
+    }
+    box.appendChild(row);
+  });
+}
+// Presence heartbeat: while the app is open and I am not in a room, tell
+// the server I am online every 30s (also surfaces incoming challenges and
+// the outcome of my own outgoing request). In a room, the 1.5s room poll
+// covers presence.
+function heartbeat(){
+  if (online.code) return;
+  api("listonline", profilePayload()).then(function(d){ handleListOnline(d); }).catch(function(){});
+}
+function handleListOnline(d){
+  if (!d) return;
+  if (typeof d.publicId === "string") online.publicId = d.publicId;
+  if (Array.isArray(d.online)) { online.onlinePlayers = d.online; renderPeopleList(); }
+  // an incoming match request: show the banner (never while I am in a room)
+  var inc = d.incoming || null;
+  if (inc && (!online.incomingChallenge || online.incomingChallenge.challengeId !== inc.challengeId)) {
+    online.incomingChallenge = inc;
+    if (!online.code) { renderChallengeBanner(); playChatSound(); }
+  } else if (!inc && online.incomingChallenge) {
+    online.incomingChallenge = null;
+    renderChallengeBanner();
+  }
+  // my outgoing request: accepted / declined / expired
+  var out = null;
+  if (online.outgoingChallenge && Array.isArray(d.outgoing)) {
+    out = d.outgoing.filter(function(c){ return c.challengeId === online.outgoingChallenge.challengeId; })[0] || null;
+  }
+  if (online.outgoingChallenge && out) {
+    if (out.status === "accepted" && out.roomCode) {
+      var toName = online.outgoingChallenge.toName;
+      online.outgoingChallenge = null;
+      renderPeopleList();
+      toast(t("challengeAccepted")(toName || t("opponent")));
+      api("getroomstate", { code: out.roomCode, playerToken: state.token }).then(function(rd){
+        if (state.mode !== "online") setMode("online");
+        enterRoom(rd, "host");
+      }).catch(function(){});
+    } else if (out.status === "declined") {
+      var dName = online.outgoingChallenge.toName;
+      online.outgoingChallenge = null;
+      renderPeopleList();
+      toast(t("challengeDeclined")(dName || t("opponent")));
+    } else if (out.status === "expired") {
+      online.outgoingChallenge = null;
+      renderPeopleList();
+      toast(t("challengeExpired"));
+    }
+  }
+}
+function renderChallengeBanner(){
+  var b = $("challengeBanner"); if (!b) return;
+  var ch = online.incomingChallenge;
+  b.classList.toggle("hidden", !ch);
+  if (ch) $("challengeBannerText").textContent = t("challengeFrom")(ch.fromName || t("opponent"));
+}
+function sendChallenge(p){
+  if (!p || !p.publicId || online.outgoingChallenge) return;
+  api("sendchallenge", { playerToken: state.token, targetPublicId: p.publicId }).then(function(d){
+    online.outgoingChallenge = d;
+    renderPeopleList();
+    toast(t("challengeSent")(p.name || t("opponent")));
+  }).catch(function(e){
+    if (e.code === "TARGET_OFFLINE") toast(t("challengeOffline"));
+    else if (e.code === "TARGET_BUSY") toast(t("challengeBusy"));
+    else if (e.code === "CHALLENGE_EXISTS") toast(t("challengeExists"));
+    else errToast(e, "serverOffShort");
+    refreshLobbyLists();
+  });
+}
+function acceptChallenge(){
+  var ch = online.incomingChallenge;
+  if (!ch) return;
+  online.incomingChallenge = null;
+  renderChallengeBanner();
+  api("acceptchallenge", { playerToken: state.token, challengeId: ch.challengeId }).then(function(d){
+    if (state.mode !== "online") setMode("online");
+    enterRoom(d, "guest");
+  }).catch(function(e){ errToast(e, "serverOffShort"); });
+}
+function declineChallenge(){
+  var ch = online.incomingChallenge;
+  if (!ch) return;
+  online.incomingChallenge = null;
+  renderChallengeBanner();
+  api("declinechallenge", { playerToken: state.token, challengeId: ch.challengeId }).catch(function(){});
+}
+$("btnAcceptChallenge").addEventListener("click", acceptChallenge);
+$("btnDeclineChallenge").addEventListener("click", declineChallenge);
 
 /* ================= in-room chat ================= */
 /* chat exists only inside an online room: the buttons stay hidden everywhere else */
@@ -2244,8 +2669,10 @@ function updateChatBadge(){
 }
 function updateChatUI(){
   var fab = $("btnChatFab"); if (!fab) return;
-  var inRoom = state.mode === "online" && !!online.code;
+  // spectators watch only — no chat button, no chat panel
+  var inRoom = state.mode === "online" && !!online.code && !online.spectating;
   fab.classList.toggle("hidden", !inRoom);
+  var panel = $("btnChatPanel"); if (panel) panel.classList.toggle("hidden", online.spectating);
   updateChatBadge();
   var inp = $("chatInput");
   if (inp) inp.placeholder = t("chatPlaceholder");
@@ -2261,7 +2688,8 @@ function renderChat(force){
   var isNew = sig !== online.chatSig;
   online.chatSig = sig;
   // a new message from the opponent while the chat is closed: badge + preview + soft sound
-  if (isNew && !force && last && last.seat && online.role && last.seat !== online.role) {
+  // (spectators never chat — no toast for them)
+  if (isNew && !force && !online.spectating && last && last.seat && online.role && last.seat !== online.role) {
     var sheetOpen = $("sheetChat") && $("sheetChat").classList.contains("open");
     if (!sheetOpen) {
       online.chatUnread = (online.chatUnread || 0) + 1;
@@ -2327,7 +2755,7 @@ $("chatInput").addEventListener("keydown", function(e){ if (e.key === "Enter") s
 /* ================= mode switching ================= */
 function setMode(m){
   if (state.mode === m && game.started) return;
-  if (state.mode === "online" && online.code) {
+  if (state.mode === "online" && online.code && !online.spectating) {
     var code = online.code;
     api("leaveroom", { code: code, playerToken: state.token }).catch(function(){});
   }
@@ -2338,14 +2766,29 @@ function setMode(m){
   $("onlinePanel").classList.toggle("hidden", m !== "online");
   $("btnNewGame").classList.toggle("hidden", m === "online");
   if (m === "online") { exitRoomUI(); setServerAlert(); syncProfileToServer(); refreshMyStats(); }
-  else { stopPolling(); online.code = null; online.status = null; showLobby(false); resetGame(); }
+  else { stopPolling(); online.code = null; online.status = null; online.role = null; online.spectating = false; showLobby(false); resetGame(); }
   draw(); updatePlayers(); updateStatus(); updateControls();
+  updateLobbyTimers();
 }
 document.querySelectorAll("#modeSeg button").forEach(function(b){
   b.addEventListener("click", function(){ setMode(b.getAttribute("data-mode")); });
 });
 
 /* ================= main controls ================= */
+$("btnPlay").addEventListener("click", function(){
+  if (online.code) return;
+  if (state.mode === "online") {
+    // one-tap start online: create a room (private toggle respected)
+    var btn = this; setBusy(btn, true);
+    var p = profilePayload();
+    var chk = $("chkPrivateMatch");
+    if (chk && chk.checked) p.isPrivate = true;
+    api("createroom", p).then(function(d){ setBusy(btn, false); enterRoom(d, "host"); })
+      .catch(function(e){ setBusy(btn, false); errToast(e, "serverOffShort"); });
+    return;
+  }
+  resetGame(); draw(); updatePlayers(); updateStatus(); updateControls();
+});
 $("btnNewGame").addEventListener("click", function(){
   if (state.mode === "online") return;
   if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
@@ -2414,6 +2857,9 @@ function init(){
   updatePlayers(); updateStatus(); updateControls();
   syncProfileToServer();
   refreshMyStats();
+  // presence heartbeat for "Moun an liy" + challenges (every 30s, any mode, not in a room)
+  heartbeat();
+  online.heartbeatTimer = setInterval(heartbeat, 30000);
 }
 window.addEventListener("resize", fitCanvas);
 // the board box can also change size without a window resize (timer bar, draw banner,

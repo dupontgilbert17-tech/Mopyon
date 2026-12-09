@@ -131,6 +131,54 @@ if they differ, the daily count resets to 0 first.
   `409 HINTS_EXHAUSTED` and `{ allowed: false, remaining: 0, premium: false }`.
 Unknown token → `404 PLAYER_NOT_FOUND`; bad token → `400 VALIDATION_ERROR`.
 
+### 13. `listlive` — required: `playerToken`
+Spectators (Dec 8, 2026). Returns the public rooms currently in progress,
+newest first (max 50): `{ rooms: [{ code, status, host: { name, avatarPreset, avatarUrl, rating }, guest: {...} | null, moveCount, spectatorCount, createdAt }] }`.
+Private rooms are never listed. No moves are included — only the count.
+
+### 14. `watchroom` — required: `code`, `playerToken`
+Spectator join + poll (Dec 8, 2026). Returns the full room state (same
+shape as `getroomstate`, plus `watching: true`, `isPrivate` and
+`spectatorCount`) and records the caller's presence as a spectator of that
+room. Read-only: the caller never holds a seat and cannot move, chat, or
+affect Elo, the timer, rematch or matchmaking. Works for waiting, playing
+and finished rooms. A room member calling it is not counted as a
+spectator. Unknown code → `404 ROOM_NOT_FOUND`.
+
+### 15. `listonline` — required: `playerToken`, `name`
+Optional: `avatarPreset`, `avatarBlobKey`.
+Online players + challenges (Dec 8, 2026). This is the heartbeat: it
+records the caller's presence (last_seen = now) and returns
+`{ publicId, online, incoming, outgoing }`:
+- `publicId` — the caller's short public handle (assigned on first call).
+- `online` — players seen within the last ~2 minutes, excluding the
+  caller, ordered by rating desc (max 50): `{ publicId, name, avatarPreset, avatarUrl, rating, wins, losses, inGame }`.
+  `inGame` is true while the player is in a room currently playing.
+  `playerToken` is never exposed — challenges use `publicId`.
+- `incoming` — the oldest pending challenge addressed to the caller, or
+  `null`: `{ challengeId, fromName, fromAvatarPreset, fromAvatarUrl, fromRating, toName, status, roomCode, createdAt }`.
+- `outgoing` — the caller's recent challenges (newest first, max 5), same
+  shape, so the challenger learns accept / decline / expire. `roomCode`
+  is set once a challenge is accepted.
+
+### 16. `sendchallenge` — required: `playerToken`, `targetPublicId`
+Sends a match request to a player from the online list. The target must be
+online (seen within ~2 min, else `409 TARGET_OFFLINE`) and not in a game
+(else `409 TARGET_BUSY`). Unknown handle → `404 TARGET_NOT_FOUND`;
+challenging yourself → `400 VALIDATION_ERROR`; an already-pending request
+involving either player → `409 CHALLENGE_EXISTS`. Returns `201` with the
+challenge (`challengeId`, `status: 'pending'`, challenger + target names).
+
+### 17. `acceptchallenge` / `declinechallenge` — required: `playerToken`, `challengeId`
+Only the challenged player may answer. Unknown id → `404 CHALLENGE_NOT_FOUND`;
+answering someone else's request → `403 NOT_YOUR_CHALLENGE`; answering a
+request that is no longer pending (accepted / declined / expired) →
+`409 CHALLENGE_NOT_PENDING`. Unanswered requests expire after 60s.
+- `acceptchallenge` creates a room (challenger hosts/X, accepter is
+  guest/O, game starts immediately) and returns its full room state.
+- `declinechallenge` marks the request declined; the challenger learns it
+  on their next `listonline` poll. Returns `{ ok: true, challengeId, status: 'declined' }`.
+
 ## Data model
 
 **players**
@@ -157,7 +205,27 @@ Unknown token → `404 PLAYER_NOT_FOUND`; bad token → `400 VALIDATION_ERROR`.
 | `status` | `waiting` / `playing` / `finished` |
 | `winner` | null / `host` / `guest` (+ `winLine`, the 5 winning cells) |
 | `rematchHost` / `rematchGuest` | booleans |
+| `is_private` | boolean, default `false` — private rooms are never listed in `listlive` and never handed out by `findmatch`; they can only be watched/joined with the code |
 | `createdAt` | for matchmaking order + cleanup of stale waiting rooms |
+
+**room_spectators** (Dec 8, 2026)
+| field | notes |
+|---|---|
+| `room_code` | references `rooms(code)` `ON DELETE CASCADE` |
+| `player_token` | spectator's token (no FK to players — a spectator may not have a profile yet) |
+| `last_seen` | refreshed on every `watchroom` poll; a spectator counts while within ~30s |
+
+**players** — additions (Dec 8, 2026): `public_id` (short public handle for the online list / challenges, unique; `playerToken` is never exposed) and `last_seen` (presence heartbeat; online = seen within ~2 min).
+
+**challenges** (Dec 8, 2026)
+| field | notes |
+|---|---|
+| `id` | primary key, `ch_` + hex |
+| `from_token` / `to_token` | challenger / challenged player |
+| `from_name`, `from_avatar_preset`, `from_avatar_blob_key`, `from_rating` | challenger snapshot at send time |
+| `status` | `pending` / `accepted` / `declined` / `expired` (unanswered after 60s) |
+| `room_code` | set on accept; null otherwise |
+| `created_at` / `updated_at` | expiry + cleanup use `created_at` |
 
 **avatars (blob storage)**
 Keyed by `avatarBlobKey`, served over HTTPS. Must survive server restarts:
@@ -198,6 +266,15 @@ Postgres — not local disk on an ephemeral host.
   never hands out a dead room.
 - Validate all inputs against the schemas above (lengths, integer ranges,
   base64 size) — the client is untrusted.
+- Spectators (Dec 8, 2026): `watchroom` is read-only — spectators never
+  hold a seat and cannot move, chat, or affect Elo, the timer, rematch or
+  matchmaking. `listlive` lists public playing rooms only; `findmatch`
+  never matches a private room. `playerToken` is never returned for
+  another player — the online list and challenges use `public_id`.
+- Challenges (Dec 8, 2026): only the challenged player may accept/decline;
+  a challenge expires unanswered after 60s; a player can have at most one
+  pending outgoing and one pending incoming challenge at a time; a player
+  in a game cannot be challenged (`TARGET_BUSY`).
 
 ## Notes for the re-implementation
 

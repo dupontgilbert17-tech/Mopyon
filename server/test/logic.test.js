@@ -215,3 +215,29 @@ test('hints: premium user unlimited — remaining -1, count never increments', (
 test('hints: free allowance is 3 per day', () => {
   assert.equal(L.FREE_HINTS_PER_DAY, 3);
 });
+
+// --- Spectators + challenges (Dec 8, 2026) ---------------------------------
+
+test('validateOptionalBoolean: true/false/absent pass, other types fail', () => {
+  assert.equal(L.validateOptionalBoolean(true), null);
+  assert.equal(L.validateOptionalBoolean(false), null);
+  assert.equal(L.validateOptionalBoolean(undefined), null);
+  assert.equal(L.validateOptionalBoolean(null), null);
+  assert.equal(L.validateOptionalBoolean('yes'), 'must be a boolean');
+  assert.equal(L.validateOptionalBoolean(1), 'must be a boolean');
+});
+
+test('validatePublicId: short URL-safe handles pass, tokens/names do not', () => {
+  assert.equal(L.validatePublicId('Ab3_x-9'), null);
+  assert.equal(L.validatePublicId(''), 'publicId must be 1–32 chars');
+  assert.equal(L.validatePublicId('a b'), 'publicId must be URL-safe');
+  assert.equal(L.validatePublicId('x'.repeat(33)), 'publicId must be 1–32 chars');
+  assert.equal(L.validatePublicId(123), 'publicId must be a string');
+});
+
+test('validateChallengeId: server-issued ids pass, anything else fails', () => {
+  assert.equal(L.validateChallengeId('ch_abcdef0123456789'), null);
+  assert.equal(L.validateChallengeId(''), 'challengeId must be 1–64 chars');
+  assert.equal(L.validateChallengeId('ch_abc def'), 'challengeId must be URL-safe');
+  assert.equal(L.validateChallengeId(null), 'challengeId must be a string');
+});

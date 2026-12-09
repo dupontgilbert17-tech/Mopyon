@@ -163,6 +163,29 @@ function validateLimit(v) {
   return null;
 }
 
+/** Optional boolean flag (e.g. createroom's isPrivate): absent/null is fine, otherwise must be a real boolean. */
+function validateOptionalBoolean(v) {
+  if (v === undefined || v === null) return null;
+  if (typeof v !== 'boolean') return 'must be a boolean';
+  return null;
+}
+
+/** Public player id for the online list / challenges: 8–32 chars, URL-safe. Never expose playerToken to other players. */
+function validatePublicId(v) {
+  if (typeof v !== 'string') return 'publicId must be a string';
+  if (v.length < 1 || v.length > 32) return 'publicId must be 1–32 chars';
+  if (!/^[A-Za-z0-9_-]+$/.test(v)) return 'publicId must be URL-safe';
+  return null;
+}
+
+/** Challenge id: 'ch_' + hex (server-generated). */
+function validateChallengeId(v) {
+  if (typeof v !== 'string') return 'challengeId must be a string';
+  if (v.length < 1 || v.length > 64) return 'challengeId must be 1–64 chars';
+  if (!/^[A-Za-z0-9_-]+$/.test(v)) return 'challengeId must be URL-safe';
+  return null;
+}
+
 const BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 
 function validateAvatarUpload(dataBase64, mimeType) {
@@ -242,6 +265,9 @@ module.exports = {
   validateChatText,
   validateCoord,
   validateLimit,
+  validateOptionalBoolean,
+  validatePublicId,
+  validateChallengeId,
   validateAvatarUpload,
   validateProfileFields,
 };

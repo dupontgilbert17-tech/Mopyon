@@ -3,12 +3,32 @@
 /**
  * Mòpyon standalone game server — Express + Postgres.
  *
- * Implements the 16 actions from SERVER_API.md as REST endpoints:
+ * Implements the actions from SERVER_API.md as REST endpoints:
  *   POST /api/createroom | joinroom | findmatch | getroomstate | makemove
  *   POST /api/requestrematch | leaveroom | getleaderboard | getprofile | uploadavatar
  *   POST /api/offerdraw | acceptdraw | declinedraw | sendchat
  *   POST /api/setpremiumtest | usehint
+ *   POST /api/listlive | watchroom          (spectators — Dec 8, 2026)
+ *   POST /api/listonline | sendchallenge | acceptchallenge | declinechallenge
+ *        (online players + match requests — Dec 8, 2026)
  *   GET  /api/avatar/:key
+ *
+ * Spectators: rooms are public by default. The live list (listlive) shows
+ * public rooms currently playing; anyone can watch one (watchroom) or watch
+ * a private room with its code. Spectators are read-only: they poll the
+ * same room state, never hold a seat, and cannot move, chat, or affect
+ * Elo, the timer, rematch or matchmaking. Their presence is tracked in
+ * room_spectators (refreshed on every watch poll) so players see a
+ * spectator count ("N ap gade").
+ *
+ * Online players + challenges: listonline is the heartbeat — it records
+ * the caller's presence and returns the players online (last_seen within
+ * ~2 min), any pending challenge addressed to the caller, and the caller's
+ * own outgoing challenges. sendchallenge / acceptchallenge /
+ * declinechallenge move a challenge pending -> accepted (a room is created
+ * with the challenger as host/X and the accepter as guest/O) / declined.
+ * Unanswered challenges expire after 60s. playerToken is NEVER exposed to
+ * other players — the online list uses public_id, a short public handle.
  *
  * A draw is a two-step agreement like rematch: one player offers
  * (offerdraw), the other accepts (acceptdraw) and the game ends drawn
@@ -40,6 +60,16 @@ const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, ''); // e.g. https://mopyon-server.onrender.com
 const STALE_WAITING_MS = 60 * 60 * 1000; // 1 hour (spec)
 const FINISHED_RETENTION_MS = 24 * 60 * 60 * 1000; // finished rooms kept 24h for polling
+// Spectators (Dec 8, 2026): a spectator counts while their last watchroom
+// poll was within this window (poll cadence is 1.5s).
+const SPECTATOR_FRESH_MS = 30 * 1000;
+const SPECTATOR_PRUNE_MS = 5 * 60 * 1000; // delete spectator rows older than this
+// Online presence (Dec 8, 2026): a player counts as online while their last
+// heartbeat/listonline call (or in-game poll) was within this window.
+const ONLINE_WINDOW_MS = 2 * 60 * 1000;
+// Challenges (Dec 8, 2026): unanswered after this long, a challenge expires.
+const CHALLENGE_TTL_MS = 60 * 1000;
+const CHALLENGE_PRUNE_MS = 10 * 60 * 1000; // delete challenges older than this
 
 const app = express();
 app.set('trust proxy', true);
@@ -75,6 +105,16 @@ function avatarUrl(req, blobKey) {
   return blobKey ? `${baseUrl(req)}/api/avatar/${encodeURIComponent(blobKey)}` : null;
 }
 
+/** How many spectators are currently watching this room (polled within the fresh window). */
+async function spectatorCount(client, code) {
+  const { rows } = await client.query(
+    `SELECT COUNT(*)::int AS n FROM room_spectators
+      WHERE room_code = $1 AND last_seen > now() - ($2 || ' milliseconds')::interval`,
+    [code, SPECTATOR_FRESH_MS]
+  );
+  return rows[0] ? rows[0].n : 0;
+}
+
 /** Public shape of a room, as the client polls it. Includes the last 50 chat messages, oldest first. */
 async function roomState(req, row, client = pool) {
   const { rows: chatRows } = await client.query(
@@ -87,6 +127,8 @@ async function roomState(req, row, client = pool) {
   return {
     code: row.code,
     status: row.status,
+    isPrivate: !!row.is_private,
+    spectatorCount: await spectatorCount(client, row.code),
     turn: row.turn,
     winner: row.winner,
     winLine: row.win_line,
@@ -173,21 +215,35 @@ function seatOf(row, playerToken) {
   return null;
 }
 
+/** Short public handle for the online list / challenges (8 URL-safe chars). Never expose playerToken. */
+function newPublicId() {
+  return crypto.randomBytes(6).toString('base64url');
+}
+
 /**
  * Create the player if new, otherwise refresh name/avatar from the request.
  * Only fields actually provided are updated.
+ * Also records presence (last_seen = now) and assigns a public_id the first
+ * time the player is seen — both power the "Moun an liy" online list.
  */
 async function upsertPlayer(client, token, name, avatarPreset, avatarBlobKey) {
   await client.query(
-    `INSERT INTO players (player_token, name, avatar_preset, avatar_blob_key)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO players (player_token, name, avatar_preset, avatar_blob_key, public_id, last_seen)
+     VALUES ($1, $2, $3, $4, $5, now())
      ON CONFLICT (player_token) DO UPDATE SET
        name = EXCLUDED.name,
        avatar_preset = COALESCE(EXCLUDED.avatar_preset, players.avatar_preset),
        avatar_blob_key = COALESCE(EXCLUDED.avatar_blob_key, players.avatar_blob_key),
+       public_id = COALESCE(players.public_id, EXCLUDED.public_id),
+       last_seen = now(),
        updated_at = now()`,
-    [token, name, avatarPreset ?? null, avatarBlobKey ?? null]
+    [token, name, avatarPreset ?? null, avatarBlobKey ?? null, newPublicId()]
   );
+}
+
+/** Mark a player as recently active (presence heartbeat without changing anything else). */
+async function touchPresence(client, token) {
+  await client.query('UPDATE players SET last_seen = now() WHERE player_token = $1', [token]);
 }
 
 /** Apply the Elo result of a finished game (winnerSeat 'host'|'guest'). */
@@ -210,7 +266,7 @@ async function applyGameResult(client, row, winnerSeat) {
   );
 }
 
-/** Delete stale waiting rooms (>1h) and old finished rooms (>24h). */
+/** Delete stale waiting rooms (>1h), old finished rooms (>24h), stale spectator rows and old challenges. */
 async function cleanupStaleRooms(client) {
   await client.query(
     `DELETE FROM rooms
@@ -218,17 +274,71 @@ async function cleanupStaleRooms(client) {
          OR (status = 'finished' AND updated_at < now() - ($2 || ' milliseconds')::interval)`,
     [STALE_WAITING_MS, FINISHED_RETENTION_MS]
   );
+  await client.query(
+    `DELETE FROM room_spectators WHERE last_seen < now() - ($1 || ' milliseconds')::interval`,
+    [SPECTATOR_PRUNE_MS]
+  );
+  await client.query(
+    `DELETE FROM challenges WHERE created_at < now() - ($1 || ' milliseconds')::interval`,
+    [CHALLENGE_PRUNE_MS]
+  );
+}
+
+/** Mark unanswered challenges older than the TTL as expired. Returns nothing; callers re-read afterwards. */
+async function expireChallenges(client) {
+  await client.query(
+    `UPDATE challenges SET status = 'expired', updated_at = now()
+      WHERE status = 'pending' AND created_at < now() - ($1 || ' milliseconds')::interval`,
+    [CHALLENGE_TTL_MS]
+  );
 }
 
 /** Insert a new waiting room with a fresh unique code (retries on collision). */
-async function insertWaitingRoom(client, token, name, avatarPreset, avatarBlobKey) {
+async function insertWaitingRoom(client, token, name, avatarPreset, avatarBlobKey, isPrivate = false) {
   for (let attempt = 0; attempt < 10; attempt++) {
     const code = L.generateRoomCode(6);
     try {
       const { rows } = await client.query(
-        `INSERT INTO rooms (code, host_token, host_name, host_avatar_preset, host_avatar_blob_key, status, turn)
-         VALUES ($1, $2, $3, $4, $5, 'waiting', 'host') RETURNING code`,
-        [code, token, name, avatarPreset ?? null, avatarBlobKey ?? null]
+        `INSERT INTO rooms (code, host_token, host_name, host_avatar_preset, host_avatar_blob_key, status, turn, is_private)
+         VALUES ($1, $2, $3, $4, $5, 'waiting', 'host', $6) RETURNING code`,
+        [code, token, name, avatarPreset ?? null, avatarBlobKey ?? null, !!isPrivate]
+      );
+      return rows[0].code;
+    } catch (err) {
+      if (err.code !== '23505') throw err; // only retry on code collision
+    }
+  }
+  throw new Error('could not allocate a unique room code');
+}
+
+/**
+ * Insert a room for an accepted challenge, both players seated at once:
+ * the challenger hosts (X), the accepter is the guest (O), game starts
+ * immediately (status 'playing', host moves first). Challenge rooms are
+ * public by default, like every room unless the host makes it private.
+ */
+async function insertChallengeRoom(client, fromToken, toToken) {
+  const { rows: players } = await client.query(
+    'SELECT player_token, name, avatar_preset, avatar_blob_key FROM players WHERE player_token = ANY($1)',
+    [[fromToken, toToken]]
+  );
+  const byToken = Object.fromEntries(players.map((p) => [p.player_token, p]));
+  const host = byToken[fromToken];
+  const guest = byToken[toToken];
+  if (!host || !guest) throw new Error('challenge player missing');
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = L.generateRoomCode(6);
+    try {
+      const { rows } = await client.query(
+        `INSERT INTO rooms (code, host_token, host_name, host_avatar_preset, host_avatar_blob_key,
+           guest_token, guest_name, guest_avatar_preset, guest_avatar_blob_key,
+           status, turn, starter, is_private)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'playing', 'host', 'host', FALSE) RETURNING code`,
+        [
+          code,
+          fromToken, host.name, host.avatar_preset ?? null, host.avatar_blob_key ?? null,
+          toToken, guest.name, guest.avatar_preset ?? null, guest.avatar_blob_key ?? null,
+        ]
       );
       return rows[0].code;
     } catch (err) {
@@ -265,6 +375,8 @@ app.get('/', (req, res) =>
       'requestrematch', 'leaveroom', 'getleaderboard', 'getprofile', 'uploadavatar',
       'offerdraw', 'acceptdraw', 'declinedraw', 'sendchat',
       'setpremiumtest', 'usehint',
+      'listlive', 'watchroom',
+      'listonline', 'sendchallenge', 'acceptchallenge', 'declinechallenge',
     ],
     docs: 'POST /api/<action> with a JSON body; see SERVER_API.md',
   })
@@ -277,16 +389,17 @@ app.get('/', (req, res) =>
 app.post(
   '/api/createroom',
   wrap(async (req, res) => {
-    const err = L.validateProfileFields(req.body);
+    const err =
+      L.validateProfileFields(req.body) || L.validateOptionalBoolean(req.body.isPrivate);
     if (err) return fail(res, 400, 'VALIDATION_ERROR', err);
-    const { playerToken, name, avatarPreset, avatarBlobKey } = req.body;
+    const { playerToken, name, avatarPreset, avatarBlobKey, isPrivate } = req.body;
 
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
       await cleanupStaleRooms(client);
       await upsertPlayer(client, playerToken, name, avatarPreset, avatarBlobKey);
-      const code = await insertWaitingRoom(client, playerToken, name, avatarPreset, avatarBlobKey);
+      const code = await insertWaitingRoom(client, playerToken, name, avatarPreset, avatarBlobKey, isPrivate);
       const row = await getRoom(client, code);
       await client.query('COMMIT');
       return res.status(201).json(await roomState(req, row, client));
@@ -369,7 +482,7 @@ app.post(
 
       const open = await client.query(
         `SELECT * FROM rooms
-          WHERE status = 'waiting' AND host_token <> $1
+          WHERE status = 'waiting' AND host_token <> $1 AND is_private = FALSE
           ORDER BY created_at ASC LIMIT 1 FOR UPDATE`,
         [playerToken]
       );
@@ -412,7 +525,381 @@ app.post(
     if (!seatOf(row, playerToken)) {
       return fail(res, 403, 'NOT_IN_ROOM', 'you are not a member of this room');
     }
+    // Playing an online game counts as presence for the "Moun an liy" list.
+    await pool.query('UPDATE players SET last_seen = now() WHERE player_token = $1', [playerToken]);
     return res.json(await roomState(req, row));
+  })
+);
+
+// ---------------------------------------------------------------------------
+// Spectators (Dec 8, 2026) — listlive + watchroom
+// ---------------------------------------------------------------------------
+
+/** Public shape of one live room for the lobby's "Match an dirèk" list (no moves, no tokens). */
+function liveRoomJson(req, r) {
+  return {
+    code: r.code,
+    status: r.status,
+    host: {
+      name: r.host_name,
+      avatarPreset: r.host_avatar_preset,
+      avatarUrl: avatarUrl(req, r.host_avatar_blob_key),
+      rating: r.host_rating,
+    },
+    guest: r.guest_token
+      ? {
+          name: r.guest_name,
+          avatarPreset: r.guest_avatar_preset,
+          avatarUrl: avatarUrl(req, r.guest_avatar_blob_key),
+          rating: r.guest_rating,
+        }
+      : null,
+    moveCount: r.move_count,
+    spectatorCount: r.spectator_count,
+    createdAt: r.created_at,
+  };
+}
+
+/** Shape of one challenge (incoming or outgoing) for the client. */
+function challengeJson(req, c) {
+  return {
+    challengeId: c.id,
+    fromName: c.from_name,
+    fromAvatarPreset: c.from_avatar_preset,
+    fromAvatarUrl: avatarUrl(req, c.from_avatar_blob_key),
+    fromRating: c.from_rating,
+    toName: c.to_name || null,
+    status: c.status,
+    roomCode: c.room_code,
+    createdAt: c.created_at,
+  };
+}
+
+/** One challenge row with the target's current display name joined in. */
+async function challengeRow(client, id) {
+  const { rows } = await client.query(
+    `SELECT c.*, tp.name AS to_name
+       FROM challenges c LEFT JOIN players tp ON tp.player_token = c.to_token
+      WHERE c.id = $1`,
+    [id]
+  );
+  return rows[0] || null;
+}
+
+// 13. listlive — public rooms currently in progress, newest first.
+app.post(
+  '/api/listlive',
+  wrap(async (req, res) => {
+    const err = L.validatePlayerToken(req.body.playerToken);
+    if (err) return fail(res, 400, 'VALIDATION_ERROR', err);
+    const { rows } = await pool.query(
+      `SELECT r.code, r.status, r.created_at,
+              jsonb_array_length(r.moves) AS move_count,
+              (SELECT COUNT(*)::int FROM room_spectators s
+                WHERE s.room_code = r.code
+                  AND s.last_seen > now() - ($1 || ' milliseconds')::interval) AS spectator_count,
+              r.host_name, r.host_avatar_preset, r.host_avatar_blob_key,
+              hp.rating AS host_rating,
+              r.guest_token, r.guest_name, r.guest_avatar_preset, r.guest_avatar_blob_key,
+              gp.rating AS guest_rating
+         FROM rooms r
+         LEFT JOIN players hp ON hp.player_token = r.host_token
+         LEFT JOIN players gp ON gp.player_token = r.guest_token
+        WHERE r.status = 'playing' AND r.is_private = FALSE
+        ORDER BY r.created_at DESC LIMIT 50`,
+      [SPECTATOR_FRESH_MS]
+    );
+    return res.json({ rooms: rows.map((r) => liveRoomJson(req, r)) });
+  })
+);
+
+// 14. watchroom — spectator join + poll. Read-only: the caller never holds a
+//     seat and cannot move, chat, or affect Elo/timer/rematch/matchmaking.
+//     Each poll refreshes the spectator's presence (drives the spectator
+//     count the players see). Works for waiting/playing/finished rooms.
+app.post(
+  '/api/watchroom',
+  wrap(async (req, res) => {
+    const err =
+      L.validateRoomCode(req.body.code) || L.validatePlayerToken(req.body.playerToken);
+    if (err) return fail(res, 400, 'VALIDATION_ERROR', err);
+    const { code, playerToken } = req.body;
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const row = await getRoom(client, code);
+      if (!row) {
+        await client.query('ROLLBACK');
+        return fail(res, 404, 'ROOM_NOT_FOUND', `no room with code ${code}`);
+      }
+      // A room member polling here is a player, not a spectator — do not
+      // count them as one (players use getroomstate).
+      if (!seatOf(row, playerToken)) {
+        await client.query(
+          `INSERT INTO room_spectators (room_code, player_token, last_seen)
+           VALUES ($1, $2, now())
+           ON CONFLICT (room_code, player_token) DO UPDATE SET last_seen = now()`,
+          [code, playerToken]
+        );
+      }
+      // Watching counts as presence for the "Moun an liy" list (best
+      // effort — a brand-new token may not have a profile row yet).
+      await client.query('UPDATE players SET last_seen = now() WHERE player_token = $1', [playerToken]);
+      const state = await roomState(req, row, client);
+      await client.query('COMMIT');
+      return res.json({ ...state, watching: true });
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+  })
+);
+
+// ---------------------------------------------------------------------------
+// Online players + challenges (Dec 8, 2026) — listonline is the heartbeat:
+// it records the caller's presence and returns the players online, any
+// pending challenge addressed to the caller, and the caller's own recent
+// outgoing challenges (so the challenger learns accept/decline/expire).
+// ---------------------------------------------------------------------------
+
+app.post(
+  '/api/listonline',
+  wrap(async (req, res) => {
+    const err = L.validateProfileFields(req.body);
+    if (err) return fail(res, 400, 'VALIDATION_ERROR', err);
+    const { playerToken, name, avatarPreset, avatarBlobKey } = req.body;
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await expireChallenges(client);
+      await upsertPlayer(client, playerToken, name, avatarPreset, avatarBlobKey);
+      const { rows: meRows } = await client.query(
+        'SELECT public_id FROM players WHERE player_token = $1',
+        [playerToken]
+      );
+      const publicId = meRows[0] ? meRows[0].public_id : null;
+      const { rows: onlineRows } = await client.query(
+        `SELECT p.public_id, p.name, p.avatar_preset, p.avatar_blob_key,
+                p.rating, p.wins, p.losses,
+                EXISTS (SELECT 1 FROM rooms r WHERE r.status = 'playing'
+                         AND (r.host_token = p.player_token OR r.guest_token = p.player_token)) AS in_game
+           FROM players p
+          WHERE p.player_token <> $1
+            AND p.last_seen > now() - ($2 || ' milliseconds')::interval
+          ORDER BY p.rating DESC, p.name ASC LIMIT 50`,
+        [playerToken, ONLINE_WINDOW_MS]
+      );
+      const { rows: inRows } = await client.query(
+        `SELECT c.*, tp.name AS to_name
+           FROM challenges c LEFT JOIN players tp ON tp.player_token = c.to_token
+          WHERE c.to_token = $1 AND c.status = 'pending'
+          ORDER BY c.created_at ASC LIMIT 1`,
+        [playerToken]
+      );
+      const { rows: outRows } = await client.query(
+        `SELECT c.*, tp.name AS to_name
+           FROM challenges c LEFT JOIN players tp ON tp.player_token = c.to_token
+          WHERE c.from_token = $1
+            AND c.created_at > now() - ($2 || ' milliseconds')::interval
+          ORDER BY c.created_at DESC LIMIT 5`,
+        [playerToken, CHALLENGE_PRUNE_MS]
+      );
+      await client.query('COMMIT');
+      return res.json({
+        publicId,
+        online: onlineRows.map((p) => ({
+          publicId: p.public_id,
+          name: p.name,
+          avatarPreset: p.avatar_preset,
+          avatarUrl: avatarUrl(req, p.avatar_blob_key),
+          rating: p.rating,
+          wins: p.wins,
+          losses: p.losses,
+          inGame: !!p.in_game,
+        })),
+        incoming: inRows[0] ? challengeJson(req, inRows[0]) : null,
+        outgoing: outRows.map((c) => challengeJson(req, c)),
+      });
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+  })
+);
+
+// 15. sendchallenge — challenge a player from the online list (by public_id).
+app.post(
+  '/api/sendchallenge',
+  wrap(async (req, res) => {
+    const err =
+      L.validatePlayerToken(req.body.playerToken) || L.validatePublicId(req.body.targetPublicId);
+    if (err) return fail(res, 400, 'VALIDATION_ERROR', err);
+    const { playerToken, targetPublicId } = req.body;
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await expireChallenges(client);
+      const { rows: meRows } = await client.query(
+        'SELECT * FROM players WHERE player_token = $1',
+        [playerToken]
+      );
+      const me = meRows[0];
+      if (!me) {
+        await client.query('ROLLBACK');
+        return fail(res, 404, 'PLAYER_NOT_FOUND', 'no player with this token');
+      }
+      const { rows: targetRows } = await client.query(
+        'SELECT * FROM players WHERE public_id = $1',
+        [targetPublicId]
+      );
+      const target = targetRows[0];
+      if (!target) {
+        await client.query('ROLLBACK');
+        return fail(res, 404, 'TARGET_NOT_FOUND', 'no player with this id');
+      }
+      if (target.player_token === playerToken) {
+        await client.query('ROLLBACK');
+        return fail(res, 400, 'VALIDATION_ERROR', 'you cannot challenge yourself');
+      }
+      const lastSeen = target.last_seen ? new Date(target.last_seen).getTime() : 0;
+      if (Date.now() - lastSeen > ONLINE_WINDOW_MS) {
+        await client.query('ROLLBACK');
+        return fail(res, 409, 'TARGET_OFFLINE', 'that player is no longer online');
+      }
+      const { rows: busyRows } = await client.query(
+        `SELECT 1 FROM rooms WHERE status = 'playing'
+          AND (host_token = $1 OR guest_token = $1) LIMIT 1`,
+        [target.player_token]
+      );
+      if (busyRows[0]) {
+        await client.query('ROLLBACK');
+        return fail(res, 409, 'TARGET_BUSY', 'that player is in a game right now');
+      }
+      const { rows: clash } = await client.query(
+        `SELECT 1 FROM challenges WHERE status = 'pending'
+          AND (from_token = $1 OR to_token = $2) LIMIT 1`,
+        [playerToken, target.player_token]
+      );
+      if (clash[0]) {
+        await client.query('ROLLBACK');
+        return fail(res, 409, 'CHALLENGE_EXISTS', 'a match request is already pending');
+      }
+      const id = 'ch_' + crypto.randomBytes(8).toString('hex');
+      await client.query(
+        `INSERT INTO challenges (id, from_token, to_token, from_name, from_avatar_preset, from_avatar_blob_key, from_rating)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [id, playerToken, target.player_token, me.name, me.avatar_preset ?? null, me.avatar_blob_key ?? null, me.rating]
+      );
+      const ch = await challengeRow(client, id);
+      await client.query('COMMIT');
+      return res.status(201).json(challengeJson(req, ch));
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+  })
+);
+
+// 16. acceptchallenge — the challenged player accepts: a room is created
+//     (challenger hosts/X, accepter is guest/O) and the game starts.
+app.post(
+  '/api/acceptchallenge',
+  wrap(async (req, res) => {
+    const err =
+      L.validatePlayerToken(req.body.playerToken) || L.validateChallengeId(req.body.challengeId);
+    if (err) return fail(res, 400, 'VALIDATION_ERROR', err);
+    const { playerToken, challengeId } = req.body;
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await expireChallenges(client);
+      const { rows } = await client.query(
+        'SELECT * FROM challenges WHERE id = $1 FOR UPDATE',
+        [challengeId]
+      );
+      const ch = rows[0];
+      if (!ch) {
+        await client.query('ROLLBACK');
+        return fail(res, 404, 'CHALLENGE_NOT_FOUND', 'no such match request');
+      }
+      if (ch.to_token !== playerToken) {
+        await client.query('ROLLBACK');
+        return fail(res, 403, 'NOT_YOUR_CHALLENGE', 'this match request is not for you');
+      }
+      if (ch.status !== 'pending') {
+        await client.query('ROLLBACK');
+        return fail(res, 409, 'CHALLENGE_NOT_PENDING', `match request is ${ch.status}`);
+      }
+      const code = await insertChallengeRoom(client, ch.from_token, ch.to_token);
+      await client.query(
+        `UPDATE challenges SET status = 'accepted', room_code = $2, updated_at = now() WHERE id = $1`,
+        [challengeId, code]
+      );
+      const row = await getRoom(client, code);
+      await client.query('COMMIT');
+      return res.json(await roomState(req, row, client));
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+  })
+);
+
+// 17. declinechallenge — the challenged player declines; the challenger
+//     learns it on their next listonline poll.
+app.post(
+  '/api/declinechallenge',
+  wrap(async (req, res) => {
+    const err =
+      L.validatePlayerToken(req.body.playerToken) || L.validateChallengeId(req.body.challengeId);
+    if (err) return fail(res, 400, 'VALIDATION_ERROR', err);
+    const { playerToken, challengeId } = req.body;
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await expireChallenges(client);
+      const { rows } = await client.query(
+        'SELECT * FROM challenges WHERE id = $1 FOR UPDATE',
+        [challengeId]
+      );
+      const ch = rows[0];
+      if (!ch) {
+        await client.query('ROLLBACK');
+        return fail(res, 404, 'CHALLENGE_NOT_FOUND', 'no such match request');
+      }
+      if (ch.to_token !== playerToken) {
+        await client.query('ROLLBACK');
+        return fail(res, 403, 'NOT_YOUR_CHALLENGE', 'this match request is not for you');
+      }
+      if (ch.status !== 'pending') {
+        await client.query('ROLLBACK');
+        return fail(res, 409, 'CHALLENGE_NOT_PENDING', `match request is ${ch.status}`);
+      }
+      await client.query(
+        `UPDATE challenges SET status = 'declined', updated_at = now() WHERE id = $1`,
+        [challengeId]
+      );
+      await client.query('COMMIT');
+      return res.json({ ok: true, challengeId, status: 'declined' });
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
   })
 );
 

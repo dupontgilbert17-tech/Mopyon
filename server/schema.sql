@@ -65,6 +65,65 @@ ALTER TABLE rooms ADD COLUMN IF NOT EXISTS draw       BOOLEAN NOT NULL DEFAULT F
 -- first move alternates.
 ALTER TABLE rooms ADD COLUMN IF NOT EXISTS starter TEXT NOT NULL DEFAULT 'host';
 
+-- Spectators (Dec 8, 2026): rooms are public by default — anyone can watch
+-- a live public match. The host may create a private room (is_private):
+-- private rooms never appear in the live list and are never handed out by
+-- random matchmaking; they can only be watched (or joined) with the code.
+ALTER TABLE rooms ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Spectator presence (Dec 8, 2026): one row per (room, spectator token),
+-- refreshed on every watchroom poll (1.5s). A spectator counts while
+-- last_seen is within ~30s; stale rows are cleaned up periodically.
+-- ON DELETE CASCADE: leaving/deleting a room drops its spectators.
+CREATE TABLE IF NOT EXISTS room_spectators (
+  room_code    TEXT NOT NULL REFERENCES rooms(code) ON DELETE CASCADE,
+  player_token TEXT NOT NULL,
+  last_seen    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (room_code, player_token)
+);
+
+CREATE INDEX IF NOT EXISTS room_spectators_seen_idx
+  ON room_spectators (last_seen);
+
+-- Live matches list: public games in progress, newest first.
+CREATE INDEX IF NOT EXISTS rooms_live_idx
+  ON rooms (created_at DESC) WHERE status = 'playing' AND is_private = FALSE;
+
+-- Online presence + challenges (Dec 8, 2026): "Moun an liy" (people online)
+-- with match requests. last_seen is refreshed by any heartbeat/listonline
+-- call and by in-game polling; a player counts as online while last_seen
+-- is within ~2 minutes. public_id is the short public handle shown in the
+-- online list — playerToken itself is NEVER exposed to other players.
+ALTER TABLE players ADD COLUMN IF NOT EXISTS public_id TEXT UNIQUE;
+ALTER TABLE players ADD COLUMN IF NOT EXISTS last_seen TIMESTAMPTZ;
+
+CREATE INDEX IF NOT EXISTS players_last_seen_idx
+  ON players (last_seen DESC);
+
+-- Challenges: A challenges B (by B's public_id). status moves
+-- pending -> accepted (room created, room_code set) / declined / expired
+-- (no answer within 60s). room_code is set on accept; the challenger
+-- learns it on their next listonline poll and joins via getroomstate.
+CREATE TABLE IF NOT EXISTS challenges (
+  id               TEXT PRIMARY KEY,
+  from_token       TEXT NOT NULL REFERENCES players(player_token),
+  to_token         TEXT NOT NULL REFERENCES players(player_token),
+  from_name        TEXT NOT NULL,
+  from_avatar_preset TEXT,
+  from_avatar_blob_key TEXT,
+  from_rating      INTEGER NOT NULL DEFAULT 1000,
+  status           TEXT NOT NULL DEFAULT 'pending'
+                   CHECK (status IN ('pending', 'accepted', 'declined', 'expired')),
+  room_code        TEXT REFERENCES rooms(code) ON DELETE SET NULL,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS challenges_to_idx
+  ON challenges (to_token, created_at DESC) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS challenges_from_idx
+  ON challenges (from_token, created_at DESC);
+
 -- Premium / hints columns for databases created before the Premium pack
 -- (Dec 4, 2026). premium: $1 one-time "Mòpyon Premium" unlock (no ads +
 -- all themes/symbols + unlimited hints + hardest AI). hints_used /
